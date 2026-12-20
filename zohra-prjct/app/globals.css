@@ -479,7 +479,7 @@
    Everything is scoped under .zg so no other page changes.
    ====================================================================== */
 .zg {
-  --zg-r-panel: 28px;
+  --zg-r-panel: 20px;
   font-family: var(--font-ui, inherit);
 }
 
@@ -604,7 +604,7 @@
 /* ---------- Cards, tiles, buttons ---------- */
 .zg-card {
   border: 1px solid var(--zg-border);
-  border-radius: 20px;
+  border-radius: 14px;
   background: var(--zg-glass-card);
   box-shadow: inset 0 1px 0 var(--zg-edge);
   backdrop-filter: blur(18px) saturate(140%);
@@ -620,11 +620,11 @@
 }
 .zg-tile {
   display: grid;
-  width: 46px;
-  height: 46px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
   place-items: center;
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--zg-tile);
   color: var(--zg-accent);
 }
@@ -632,7 +632,7 @@
 
 .zg-btn-primary {
   border: 1px solid var(--zg-primary-border);
-  border-radius: 18px;
+  border-radius: 13px;
   background: var(--zg-primary);
   color: #f2fff8;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), var(--zg-primary-glow);
@@ -644,11 +644,11 @@
 
 .zg-send {
   border: 1px solid var(--zg-primary-border);
-  border-radius: 16px;
+  border-radius: 11px;
   background: var(--zg-primary);
   color: #f2fff8;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), var(--zg-primary-glow);
-  transition: background 160ms, opacity 160ms;
+  transition: background 160ms, opacity 160ms, transform 160ms;
 }
 .zg-send:hover:not(:disabled) { background: var(--zg-primary-hover); }
 .zg-send:disabled { opacity: 0.45; box-shadow: none; cursor: not-allowed; }
@@ -658,7 +658,7 @@
 .zg-round-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   border: 1px solid var(--zg-border);
   background: var(--zg-glass-card);
   color: var(--zg-text);
@@ -668,10 +668,10 @@
   transition: background-color 160ms, border-color 160ms;
 }
 .zg-chip {
-  height: 46px;
-  padding: 0 16px;
-  border-radius: 16px;
-  font-size: 14.5px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 11px;
+  font-size: 12.5px;
   font-weight: 500;
   white-space: nowrap;
 }
@@ -679,16 +679,16 @@ button.zg-chip:hover,
 .zg-pill:hover,
 .zg-round-btn:hover { background: var(--zg-glass-card-hover); border-color: var(--zg-active-border); }
 .zg-pill {
-  height: 42px;
-  padding: 0 18px;
+  height: 30px;
+  padding: 0 12px;
   border-radius: 999px;
-  font-size: 14.5px;
+  font-size: 12.5px;
   font-weight: 500;
 }
 .zg-pill:disabled { opacity: 0.5; cursor: not-allowed; }
 .zg-round-btn {
-  width: 46px;
-  height: 46px;
+  width: 32px;
+  height: 32px;
   justify-content: center;
   border-radius: 999px;
   color: var(--zg-muted);
@@ -697,7 +697,7 @@ button.zg-chip:hover,
 .zg-icon-btn {
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border-radius: 9px;
   color: var(--zg-muted);
   transition: background-color 160ms, color 160ms;
 }
@@ -705,10 +705,10 @@ button.zg-chip:hover,
 
 .zg-kbd {
   align-items: center;
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--zg-kbd);
-  padding: 3px 8px;
-  font-size: 12.5px;
+  padding: 2px 6px;
+  font-size: 11px;
   font-weight: 500;
   color: var(--zg-muted);
   white-space: nowrap;
@@ -716,10 +716,10 @@ button.zg-chip:hover,
 .zg-btn-primary .zg-kbd { background: rgb(255 255 255 / 0.14); color: #dcfbe9; }
 
 .zg-badge {
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--zg-kbd);
-  padding: 2px 7px;
-  font-size: 12px;
+  padding: 1px 6px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.03em;
   color: var(--zg-muted);
@@ -728,7 +728,7 @@ button.zg-chip:hover,
 
 .zg-search {
   border: 1px solid var(--zg-border);
-  border-radius: 16px;
+  border-radius: 11px;
   background: var(--zg-input);
   box-shadow: inset 0 1px 0 var(--zg-edge);
 }
@@ -737,7 +737,7 @@ button.zg-chip:hover,
 
 .zg-input {
   border: 1px solid var(--zg-border);
-  border-radius: 12px;
+  border-radius: 9px;
   background: var(--zg-input);
   color: var(--zg-text);
 }
@@ -749,7 +749,7 @@ button.zg-chip:hover,
   display: flex;
   align-items: center;
   border: 1px solid transparent;
-  border-radius: 14px;
+  border-radius: 10px;
   transition: background-color 140ms;
 }
 .zg-row:hover { background: var(--zg-kbd); }
@@ -763,10 +763,10 @@ button.zg-chip:hover,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  border-radius: 10px;
-  padding: 7px 8px;
-  font-size: 13px;
+  gap: 5px;
+  border-radius: 8px;
+  padding: 5px 6px;
+  font-size: 12px;
   color: var(--zg-muted);
 }
 .zg-menu-btn:hover { background: var(--zg-kbd); color: var(--zg-text); }
@@ -774,10 +774,10 @@ button.zg-chip:hover,
   display: flex;
   width: 100%;
   align-items: center;
-  gap: 10px;
-  border-radius: 12px;
-  padding: 10px 12px;
-  font-size: 14px;
+  gap: 8px;
+  border-radius: 9px;
+  padding: 7px 10px;
+  font-size: 12.5px;
   color: var(--zg-text);
   text-align: left;
 }
@@ -802,14 +802,14 @@ button.zg-chip:hover,
 /* ---------- Messages ---------- */
 .zg-user-bubble {
   border: 1px solid var(--zg-bubble-border);
-  border-radius: 22px;
+  border-radius: 16px;
   background: var(--zg-bubble);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
   color: var(--zg-text);
 }
 .zg-reply {
   border: 1px solid var(--zg-border);
-  border-radius: 24px;
+  border-radius: 16px;
   background: var(--zg-glass);
   box-shadow: inset 0 1px 0 var(--zg-edge), 0 18px 40px -24px rgb(0 0 0 / 0.55);
   backdrop-filter: blur(22px) saturate(140%);
@@ -818,32 +818,92 @@ button.zg-chip:hover,
 .light .zg-reply { box-shadow: inset 0 1px 0 var(--zg-edge), 0 16px 36px -26px rgb(18 60 40 / 0.35); }
 .zg-note {
   border: 1px solid var(--zg-active-border);
-  border-radius: 16px;
+  border-radius: 11px;
   background: var(--zg-tile);
 }
 
-/* ---------- Composer ---------- */
+/* ---------- Composer (animated gradient) ---------- */
 .zg-composer {
+  --zg-g1: #34d17f;
+  --zg-g2: #22d3ee;
+  --zg-g3: #818cf8;
+  --zg-g4: #f472b6;
+  position: relative;
   border: 1px solid var(--zg-border);
-  border-radius: 26px;
+  border-radius: 18px;
   background: var(--zg-glass);
-  box-shadow: inset 0 1px 0 var(--zg-edge), 0 24px 50px -26px rgb(0 0 0 / 0.7);
+  box-shadow: inset 0 1px 0 var(--zg-edge), 0 18px 40px -24px rgb(0 0 0 / 0.7);
   backdrop-filter: blur(20px) saturate(145%);
   -webkit-backdrop-filter: blur(20px) saturate(145%);
-  transition: border-color 160ms, box-shadow 160ms;
+  transition: box-shadow 200ms;
 }
-.light .zg-composer { box-shadow: inset 0 1px 0 var(--zg-edge), 0 22px 44px -28px rgb(18 60 40 / 0.4), 0 0 0 1px rgb(20 50 36 / 0.05); }
+.light .zg-composer {
+  --zg-g1: #10b981;
+  --zg-g2: #06b6d4;
+  --zg-g3: #6366f1;
+  --zg-g4: #ec4899;
+  box-shadow: inset 0 1px 0 var(--zg-edge), 0 18px 36px -26px rgb(18 60 40 / 0.4), 0 0 0 1px rgb(20 50 36 / 0.05);
+}
+/* Flowing gradient ring: a wide gradient slides sideways forever (seamless loop). */
+.zg-composer::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    var(--zg-g1), var(--zg-g2), var(--zg-g3), var(--zg-g4),
+    var(--zg-g3), var(--zg-g2), var(--zg-g1)
+  );
+  background-size: 300% 100%;
+  opacity: 0.55;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: zg-flow 7s linear infinite;
+  transition: opacity 250ms;
+}
+/* Soft glow behind the ring, same gradient. */
+.zg-composer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    var(--zg-g1), var(--zg-g2), var(--zg-g3), var(--zg-g4),
+    var(--zg-g3), var(--zg-g2), var(--zg-g1)
+  );
+  background-size: 300% 100%;
+  filter: blur(14px);
+  opacity: 0.14;
+  animation: zg-flow 7s linear infinite;
+  transition: opacity 250ms;
+}
+.zg-composer:focus-within::before { opacity: 1; animation-duration: 3.5s; }
+.zg-composer:focus-within::after { opacity: 0.32; animation-duration: 3.5s; }
 .zg-composer:focus-within {
-  border-color: var(--zg-active-border);
-  box-shadow: inset 0 1px 0 var(--zg-edge), 0 0 0 4px rgb(52 209 127 / 0.12), 0 24px 50px -26px rgb(0 0 0 / 0.7);
+  box-shadow: inset 0 1px 0 var(--zg-edge), 0 18px 40px -26px rgb(0 0 0 / 0.7);
+}
+@keyframes zg-flow {
+  from { background-position: 0% 0; }
+  to { background-position: 300% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zg-composer::before, .zg-composer::after { animation: none; }
 }
 
 /* ---------- Right panel tabs ---------- */
 .zg-tabs { border-bottom: 1px solid var(--zg-border); }
 .zg-tab {
   position: relative;
-  padding: 12px 0 14px;
-  font-size: 15.5px;
+  padding: 8px 0 10px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--zg-muted);
   transition: color 160ms;
@@ -868,55 +928,55 @@ button.zg-chip:hover,
 .zg-scroll::-webkit-scrollbar-thumb { background: rgb(128 140 134 / 0.3); border-radius: 8px; }
 
 /* ---------- Answer typography (markdown) ---------- */
-.zg .chat-markdown { font-size: 14.5px; line-height: 1.6; color: var(--zg-text); }
-.zg .chat-markdown p { margin: 0.5rem 0; }
+.zg .chat-markdown { font-size: 13px; line-height: 1.55; color: var(--zg-text); }
+.zg .chat-markdown p { margin: 0.4rem 0; }
 .zg .chat-markdown strong { color: var(--zg-text); font-weight: 700; }
 
 .zg .zg-h {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 1.25rem 0 0.55rem;
-  font-size: 1.1rem;
+  gap: 7px;
+  margin: 0.95rem 0 0.4rem;
+  font-size: 0.98rem;
   font-weight: 650;
   letter-spacing: -0.015em;
   line-height: 1.25;
   color: var(--zg-text);
 }
 .zg .zg-h svg { flex-shrink: 0; color: var(--zg-accent); }
-.zg h3.zg-h { font-size: 0.98rem; }
+.zg h3.zg-h { font-size: 0.9rem; }
 .zg .chat-markdown > .zg-h:first-child { margin-top: 0; }
 
-.zg .chat-markdown ul { list-style: disc; padding-left: 1.5rem; margin: 0.6rem 0; }
+.zg .chat-markdown ul { list-style: disc; padding-left: 1.2rem; margin: 0.4rem 0; }
 .zg .chat-markdown li::marker { color: var(--zg-accent); }
-.zg .chat-markdown ol { list-style: none; counter-reset: zgstep; padding-left: 0; margin: 0.6rem 0; }
+.zg .chat-markdown ol { list-style: none; counter-reset: zgstep; padding-left: 0; margin: 0.4rem 0; }
 .zg .chat-markdown ol > li {
   position: relative;
   counter-increment: zgstep;
-  margin: 0.55rem 0;
-  padding-left: 2.35rem;
+  margin: 0.4rem 0;
+  padding-left: 1.9rem;
 }
 .zg .chat-markdown ol > li::before {
   content: counter(zgstep);
   position: absolute;
-  left: 0.1rem;
-  top: 0.12em;
+  left: 0.05rem;
+  top: 0.14em;
   display: grid;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.25rem;
+  height: 1.25rem;
   place-items: center;
   border-radius: 999px;
   background: var(--zg-step);
   color: var(--zg-step-text);
-  font-size: 0.78rem;
+  font-size: 0.68rem;
   font-weight: 700;
   line-height: 1;
 }
 
 .zg .zg-code {
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--zg-code);
-  padding: 0.12rem 0.45rem;
+  padding: 0.08rem 0.35rem;
   font-family: var(--font-mono);
   font-size: 0.88em;
 }
@@ -928,7 +988,7 @@ button.zg-chip:hover,
 
 .zg .zg-table-wrap {
   border: 1px solid var(--zg-border);
-  border-radius: 16px;
+  border-radius: 11px;
   background: rgb(0 0 0 / 0.1);
   overflow: hidden;
   overflow-x: auto;
@@ -937,13 +997,13 @@ button.zg-chip:hover,
 .zg .zg-th {
   background: var(--zg-th);
   color: var(--zg-th-text);
-  padding: 0.7rem 0.9rem;
+  padding: 0.45rem 0.7rem;
   font-weight: 650;
   text-align: left;
   border-bottom: 1px solid var(--zg-border);
 }
 .zg .zg-td {
-  padding: 0.65rem 0.9rem;
+  padding: 0.4rem 0.7rem;
   border-bottom: 1px solid var(--zg-border);
 }
 .zg tr:last-child .zg-td { border-bottom: 0; }
