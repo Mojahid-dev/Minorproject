@@ -347,7 +347,7 @@ const mdComponents: Components = {
 
 function FormattedReply({ content }: { content: string }) {
   return (
-    <div className="chat-markdown min-w-0 text-[15px] leading-7 text-foreground/90">
+    <div className="chat-markdown min-w-0 text-[14px] leading-6 text-foreground/90">
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkMath]}
         rehypePlugins={[
@@ -1740,12 +1740,12 @@ export default function AIChat({
                     className="text-foreground"
                   />
                 </div>
-                <h2 className="mt-9 text-[30px] font-bold leading-[1.1] tracking-[-0.03em] text-foreground sm:text-[42px]">
+                <h2 className="mt-9 text-[27px] font-bold leading-[1.15] tracking-[-0.03em] text-foreground sm:text-[36px]">
                   {attachedIds.length
                     ? "What should Zohra do with your files?"
                     : "How can I help with your studies?"}
                 </h2>
-                <p className="mt-4 max-w-[48ch] text-[16px] leading-[1.6] text-muted-foreground sm:text-[17.5px]">
+                <p className="mt-4 max-w-[48ch] text-[14.5px] leading-[1.65] text-muted-foreground sm:text-[15.5px]">
                   {attachedIds.length
                     ? "Ask anything about them, or start with one of the options below."
                     : "Ask questions, explain concepts, summarize notes, solve problems, or create a study plan — tailored to your courses and goals."}
@@ -1766,7 +1766,7 @@ export default function AIChat({
                         <tool.icon size={26} aria-hidden="true" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[16.5px] font-semibold leading-tight text-foreground">
+                        <span className="block text-[15px] font-semibold leading-tight text-foreground">
                           {tool.title}
                         </span>
                         <span className="mt-1 block text-[13.5px] leading-snug text-muted-foreground">
@@ -1791,7 +1791,7 @@ export default function AIChat({
                       className="mt-7 flex items-start justify-end gap-3 first:mt-0"
                     >
                       <div className="flex min-w-0 max-w-[85%] flex-col items-end sm:max-w-[75%]">
-                        <p className="zg-user-bubble whitespace-pre-wrap break-words px-5 py-3.5 text-[15.5px] leading-6">
+                        <p className="zg-user-bubble whitespace-pre-wrap break-words px-5 py-3 text-[14.5px] leading-[1.55]">
                           {message.content}
                         </p>
                         {formatTime(message.at) && (
@@ -1814,7 +1814,7 @@ export default function AIChat({
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline justify-between gap-3 px-1">
-                          <p className="text-[16px] font-semibold text-foreground">
+                          <p className="text-[15px] font-semibold text-foreground">
                             Zohra AI
                           </p>
                           {formatTime(message.at) && (
@@ -2101,7 +2101,7 @@ export default function AIChat({
                   rows={1}
                   maxLength={4000}
                   disabled={loading}
-                  className="block max-h-40 min-h-12 w-full resize-none overflow-y-auto bg-transparent px-5 pb-1 pt-[18px] text-[16.5px] leading-6 text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-60"
+                  className="block max-h-40 min-h-12 w-full resize-none overflow-y-auto bg-transparent px-5 pb-1 pt-[18px] text-[15px] leading-6 text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-60"
                 />
                 <div className="flex items-center justify-between gap-2 px-3.5 pb-3.5 pt-2">
                   <div className="flex min-w-0 items-center gap-2.5">
