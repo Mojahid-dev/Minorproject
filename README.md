@@ -15,12 +15,12 @@ Upload, organize, and revisit the files behind your work. Zohra brings your docu
 
 ## See Zohra in action
 
-<!-- GitHub supports repository-relative links in rendered Markdown. The video is stored at the repository root. -->
-<video src="./Zohra%20showcase.mp4" controls="controls" width="100%">
-  Your browser does not support embedded video. [Watch or download the Zohra showcase](./Zohra%20showcase.mp4).
+<!-- The intro video is stored with the app's public assets. -->
+<video src="./zohra-prjct/public/zohra-intro.mp4" controls="controls" width="100%">
+  Your browser does not support embedded video. [Watch or download the Zohra intro](./zohra-prjct/public/zohra-intro.mp4).
 </video>
 
-[Open the showcase video](./Zohra%20showcase.mp4) if the player does not appear.
+[Open the intro video](./zohra-prjct/public/zohra-intro.mp4) if the player does not appear.
 
 ## A workspace built for your files
 
@@ -45,6 +45,10 @@ When a PDF contains selectable text, Zohra can extract and store that text for v
 The application lives in [`zohra-prjct/`](./zohra-prjct/). Follow its [README](./zohra-prjct/README.md) for prerequisites, local installation, environment variables, database setup, available commands, and Vercel deployment.
 
 You will need Node.js 20.9 or later, pnpm, PostgreSQL, and a Vercel Blob store for file uploads.
+
+## Documentation
+
+The [`docs/`](./docs/README.md) directory contains the user guide, architecture overview, API reference, deployment and operations guide, contributor workflow, and security notes. The application README remains the authoritative local setup guide.
 
 ---
 
