@@ -583,8 +583,8 @@
 .zg-glass-sm,
 .zg-glass-strong {
   border: 1px solid var(--zg-border);
-  backdrop-filter: blur(28px) saturate(150%);
-  -webkit-backdrop-filter: blur(28px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
 }
 .zg-glass {
   background: var(--zg-glass);
@@ -828,8 +828,8 @@ button.zg-chip:hover,
   border-radius: 26px;
   background: var(--zg-glass);
   box-shadow: inset 0 1px 0 var(--zg-edge), 0 24px 50px -26px rgb(0 0 0 / 0.7);
-  backdrop-filter: blur(28px) saturate(150%);
-  -webkit-backdrop-filter: blur(28px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
   transition: border-color 160ms, box-shadow 160ms;
 }
 .light .zg-composer { box-shadow: inset 0 1px 0 var(--zg-edge), 0 22px 44px -28px rgb(18 60 40 / 0.4), 0 0 0 1px rgb(20 50 36 / 0.05); }
@@ -868,8 +868,8 @@ button.zg-chip:hover,
 .zg-scroll::-webkit-scrollbar-thumb { background: rgb(128 140 134 / 0.3); border-radius: 8px; }
 
 /* ---------- Answer typography (markdown) ---------- */
-.zg .chat-markdown { font-size: 13.5px; line-height: 1.65; color: var(--zg-text); }
-.zg .chat-markdown p { margin: 0.55rem 0; }
+.zg .chat-markdown { font-size: 14.5px; line-height: 1.6; color: var(--zg-text); }
+.zg .chat-markdown p { margin: 0.5rem 0; }
 .zg .chat-markdown strong { color: var(--zg-text); font-weight: 700; }
 
 .zg .zg-h {
