@@ -47,7 +47,6 @@ import {
   Menu,
   MessageCircle,
   MoreHorizontal,
-  Paperclip,
   PanelLeft,
   PanelRight,
   Pencil,
@@ -1718,10 +1717,6 @@ export default function AIChat({
                 <Sparkles size={17} aria-hidden="true" />
                 {engine}
               </span>
-              <span className="zg-chip hidden md:inline-flex">
-                <BookOpen size={17} aria-hidden="true" />
-                Study mode
-              </span>
               {dirty && !loading && messages.at(-1)?.role === "assistant" && (
                 <button
                   type="button"
@@ -2277,17 +2272,6 @@ export default function AIChat({
                     >
                       <Plus size={21} />
                     </Link>
-                    <button
-                      type="button"
-                      onClick={() => setPickerOpen((open) => !open)}
-                      aria-expanded={pickerOpen}
-                      className={cn("zg-chip hidden lg:inline-flex", zgFocus)}
-                    >
-                      <Paperclip size={17} aria-hidden="true" />
-                      {attachedIds.length
-                        ? `${attachedIds.length} attached`
-                        : "Attach files"}
-                    </button>
                     <button
                       type="button"
                       onClick={() => setPickerOpen((open) => !open)}
