@@ -759,6 +759,15 @@ button.zg-chip:hover,
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
 .dark .zg-row-active { color: #f3fff8; }
+.dark .zg-chat-row.zg-row-active {
+  background: linear-gradient(90deg, rgb(203 213 225 / 0.16), rgb(203 213 225 / 0.09));
+  border-color: rgb(203 213 225 / 0.24);
+  color: #e5e7eb;
+}
+.dark .zg-chat-row.zg-row-active > button,
+.dark .zg-chat-row.zg-row-active > span:first-child {
+  color: #e5e7eb;
+}
 .zg-menu-btn {
   display: inline-flex;
   align-items: center;

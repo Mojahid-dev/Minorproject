@@ -1199,7 +1199,7 @@ export default function AIChat({
       renamingId === item.id && renameWhere === "sidebar";
     return (
       <li key={item.id}>
-        <div className={cn("zg-row group min-h-9", active && "zg-row-active")}>
+        <div className={cn("zg-row zg-chat-row group min-h-9", active && "zg-row-active")}>
           {renamingHere ? (
             <form
               className="flex min-w-0 flex-1 gap-1 py-0.5"
@@ -1398,7 +1398,7 @@ export default function AIChat({
           <ul>
             {!conversationId && !needle && (
               <li>
-                <div className="zg-row zg-row-active">
+                <div className="zg-row zg-chat-row zg-row-active">
                   <span className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-2 text-[12px] font-medium text-foreground">
                     <MessageCircle
                     size={14}
