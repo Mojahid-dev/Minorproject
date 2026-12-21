@@ -447,6 +447,7 @@ export default function AIChat({
   const { data: session } = useSession();
   const userName = session?.user?.name ?? null;
   const userEmail = session?.user?.email ?? null;
+  const userImage = session?.user?.image ?? null;
   const userInitials = initialsOf(userName, userEmail);
 
   const [messages, setMessages] = useState<Message[]>([]);
@@ -1368,8 +1369,19 @@ export default function AIChat({
       </nav>
 
       <div className="zg-divider flex items-center gap-2.5 px-3 py-2.5">
-        <span className="zg-avatar-user grid size-8 shrink-0 place-items-center rounded-full text-[12px] font-semibold">
-          {userInitials}
+        <span className="zg-avatar-user grid size-8 shrink-0 place-items-center overflow-hidden rounded-full text-[12px] font-semibold">
+          {userImage ? (
+            <Image
+              src={userImage}
+              alt={`${userName ?? "User"} profile photo`}
+              width={32}
+              height={32}
+              unoptimized
+              className="size-full object-cover"
+            />
+          ) : (
+            userInitials
+          )}
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[12.5px] font-semibold leading-tight text-foreground">
@@ -1818,8 +1830,19 @@ export default function AIChat({
                           </span>
                         )}
                       </div>
-                      <span className="zg-avatar-user grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-semibold">
-                        {userInitials}
+                      <span className="zg-avatar-user grid size-7 shrink-0 place-items-center overflow-hidden rounded-full text-[11px] font-semibold">
+                        {userImage ? (
+                          <Image
+                            src={userImage}
+                            alt=""
+                            width={28}
+                            height={28}
+                            unoptimized
+                            className="size-full object-cover"
+                          />
+                        ) : (
+                          userInitials
+                        )}
                       </span>
                     </div>
                   ) : (
