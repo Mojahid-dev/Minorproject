@@ -26,6 +26,12 @@ import { createTasksDeclaration, runCreateTasks } from "@/lib/ai-task-tools";
 import { isDateOnly } from "@/lib/task-utils";
 import { tryCreateTasksWithGroq } from "@/lib/ai-task-groq";
 import { FlashcardError, generateFlashcards } from "@/lib/ai-flashcards";
+import { StudyPlanError, generateStudyPlan } from "@/lib/ai-study-plan";
+import {
+  encodePlan,
+  parseStudyPlanRequest,
+  planForModel,
+} from "@/lib/study-plan";
 import {
   deckForModel,
   encodeDeck,
@@ -74,7 +80,11 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 }
 
 function describeError(error: unknown): { message: string; status: number } {
-  if (error instanceof ChatError || error instanceof FlashcardError)
+  if (
+    error instanceof ChatError ||
+    error instanceof FlashcardError ||
+    error instanceof StudyPlanError
+  )
     return { message: error.message, status: error.status };
 
   const geminiError =
@@ -198,7 +208,7 @@ export async function POST(request: Request) {
     // Flashcard decks are shown to the model as a short summary, never as raw JSON.
     history = history.map((message) =>
       message.role === "assistant"
-        ? { ...message, content: deckForModel(message.content) }
+        ? { ...message, content: planForModel(deckForModel(message.content)) }
         : message,
     );
 
@@ -214,6 +224,17 @@ export async function POST(request: Request) {
     }
 
     const resourceIds = parseResourceIds(body?.resourceIds);
+    const studyPlanRequest =
+      body?.studyPlan === undefined
+        ? null
+        : parseStudyPlanRequest(body.studyPlan);
+    if (body?.studyPlan !== undefined && !studyPlanRequest) {
+      return NextResponse.json(
+        { error: "Invalid study plan options. Please try again." },
+        { status: 400 },
+      );
+    }
+
     const today = isDateOnly(body?.today) ? (body.today as string) : null;
     const weekday = today
       ? new Intl.DateTimeFormat("en", {
@@ -267,11 +288,18 @@ export async function POST(request: Request) {
       ({ prompt: documentPrompt, sources } = buildDocumentContext(documents));
     }
 
-    // Flashcards: one structured model call, answered as a deck message.
-    if (flashcardRequest) {
+    // Flashcards and study plans: one structured model call, answered as a card message.
+    if (flashcardRequest || studyPlanRequest) {
       const userText = messages.at(-1)!.content;
-      const deck = await generateFlashcards(flashcardRequest, documentPrompt);
-      const reply = encodeDeck(deck);
+      const reply = flashcardRequest
+        ? encodeDeck(await generateFlashcards(flashcardRequest, documentPrompt))
+        : encodePlan(
+            await generateStudyPlan(
+              studyPlanRequest!,
+              documentPrompt,
+              today ?? new Date().toISOString().slice(0, 10),
+            ),
+          );
       const events: StreamEvent[] = [{ type: "delta", text: reply }];
 
       if (conversationId) {
@@ -279,7 +307,7 @@ export async function POST(request: Request) {
           await saveExchange(userId, conversationId, userText, reply);
         } catch (error) {
           console.error(
-            "Saving the flashcards failed:",
+            "Saving the generated reply failed:",
             error instanceof Error ? error.message : error,
           );
           events.push({
@@ -287,7 +315,7 @@ export async function POST(request: Request) {
             error:
               error instanceof ChatError
                 ? error.message
-                : "Your flashcards were made, but could not be saved to this conversation. Please try again.",
+                : "Your reply was made, but could not be saved to this conversation. Please try again.",
           });
         }
       }
