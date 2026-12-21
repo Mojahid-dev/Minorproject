@@ -477,6 +477,7 @@ export default function AIChat({
   const { data: session } = useSession();
   const userName = session?.user?.name ?? null;
   const userEmail = session?.user?.email ?? null;
+  const userImage = session?.user?.image ?? null;
   const userInitials = initialsOf(userName, userEmail);
 
   const [messages, setMessages] = useState<Message[]>([]);
