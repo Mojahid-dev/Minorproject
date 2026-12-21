@@ -1596,7 +1596,7 @@ export default function AIChat({
             "transition-[width,opacity] duration-300 ease-in-out motion-reduce:transition-none",
             sidebarHidden
               ? "pointer-events-none w-0 border-transparent opacity-0"
-              : "w-[180px] opacity-100",
+              : "w-[240px] opacity-100",
           )}
         >
           {sidebar}
@@ -2345,7 +2345,7 @@ export default function AIChat({
             "transition-[width,opacity] duration-300 ease-in-out motion-reduce:transition-none",
             panelHidden
               ? "pointer-events-none w-0 border-transparent opacity-0"
-              : "w-[180px] opacity-100",
+              : "w-[280px] opacity-100",
           )}
         >
           {toolsPanel}
@@ -2363,7 +2363,7 @@ export default function AIChat({
             aria-modal="true"
             aria-label="Saved conversations"
             onClick={(event) => event.stopPropagation()}
-            className="zg-glass-strong m-2 h-[calc(100%-1rem)] w-[min(88vw,185px)] overflow-hidden rounded-[20px]"
+            className="zg-glass-strong m-2 h-[calc(100%-1rem)] w-[min(88vw,250px)] overflow-hidden rounded-[20px]"
           >
             {sidebar}
           </div>
@@ -2381,7 +2381,7 @@ export default function AIChat({
             aria-modal="true"
             aria-label="Context and tools"
             onClick={(event) => event.stopPropagation()}
-            className="zg-glass-strong m-2 h-[calc(100%-1rem)] w-[min(90vw,190px)] overflow-hidden rounded-[20px]"
+            className="zg-glass-strong m-2 h-[calc(100%-1rem)] w-[min(90vw,280px)] overflow-hidden rounded-[20px]"
           >
             {toolsPanel}
           </div>
