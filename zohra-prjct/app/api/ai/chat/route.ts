@@ -25,6 +25,12 @@ import {
 import { createTasksDeclaration, runCreateTasks } from "@/lib/ai-task-tools";
 import { isDateOnly } from "@/lib/task-utils";
 import { tryCreateTasksWithGroq } from "@/lib/ai-task-groq";
+import { FlashcardError, generateFlashcards } from "@/lib/ai-flashcards";
+import {
+  deckForModel,
+  encodeDeck,
+  parseFlashcardRequest,
+} from "@/lib/flashcards";
 
 const BASE_SYSTEM_INSTRUCTION =
   "You are Zohra AI, a friendly, accurate AI assistant that helps students learn, solve problems, understand concepts, and prepare for exams. Explain clearly, encourage critical thinking, and admit uncertainty. Adapt to the user's level and preferred language; use simple English by default and Hindi or Hinglish when requested. Keep answers concise unless detail is needed. Use headings for long answers, bullets for lists, numbered steps for procedures, and code blocks for code. Respect privacy and never invent facts.";
@@ -68,7 +74,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 }
 
 function describeError(error: unknown): { message: string; status: number } {
-  if (error instanceof ChatError)
+  if (error instanceof ChatError || error instanceof FlashcardError)
     return { message: error.message, status: error.status };
 
   const geminiError =
@@ -189,6 +195,24 @@ export async function POST(request: Request) {
       if (history.length > 100) history = history.slice(-100);
     }
 
+    // Flashcard decks are shown to the model as a short summary, never as raw JSON.
+    history = history.map((message) =>
+      message.role === "assistant"
+        ? { ...message, content: deckForModel(message.content) }
+        : message,
+    );
+
+    const flashcardRequest =
+      body?.flashcards === undefined
+        ? null
+        : parseFlashcardRequest(body.flashcards);
+    if (body?.flashcards !== undefined && !flashcardRequest) {
+      return NextResponse.json(
+        { error: "Invalid flashcard options. Please try again." },
+        { status: 400 },
+      );
+    }
+
     const resourceIds = parseResourceIds(body?.resourceIds);
     const today = isDateOnly(body?.today) ? (body.today as string) : null;
     const weekday = today
@@ -241,6 +265,48 @@ export async function POST(request: Request) {
       }
 
       ({ prompt: documentPrompt, sources } = buildDocumentContext(documents));
+    }
+
+    // Flashcards: one structured model call, answered as a deck message.
+    if (flashcardRequest) {
+      const userText = messages.at(-1)!.content;
+      const deck = await generateFlashcards(flashcardRequest, documentPrompt);
+      const reply = encodeDeck(deck);
+      const events: StreamEvent[] = [{ type: "delta", text: reply }];
+
+      if (conversationId) {
+        try {
+          await saveExchange(userId, conversationId, userText, reply);
+        } catch (error) {
+          console.error(
+            "Saving the flashcards failed:",
+            error instanceof Error ? error.message : error,
+          );
+          events.push({
+            type: "error",
+            error:
+              error instanceof ChatError
+                ? error.message
+                : "Your flashcards were made, but could not be saved to this conversation. Please try again.",
+          });
+        }
+      }
+
+      if (!events.some((event) => event.type === "error")) {
+        events.push({ type: "done", sources });
+      }
+
+      return new Response(
+        `${events.map((event) => JSON.stringify(event)).join("\n")}\n`,
+        {
+          headers: {
+            "Content-Type": "application/x-ndjson; charset=utf-8",
+            "Cache-Control": "no-store, no-transform",
+            "X-Accel-Buffering": "no",
+            "X-AI-Engine": "gemini",
+          },
+        },
+      );
     }
 
     const config = {

@@ -72,7 +72,16 @@ import {
 } from "lucide-react";
 
 import { MAX_ATTACHED_DOCUMENTS } from "@/lib/document-context";
+import {
+  decodeDeck,
+  detectFlashcardIntent,
+  deckToText,
+  looksLikeDeck,
+  type FlashcardDeck,
+  type FlashcardRequest,
+} from "@/lib/flashcards";
 import { cn } from "@/lib/utils";
+import { FlashcardDeckView, FlashcardSetup } from "@/components/ui/flashcards";
 
 type Message = {
   role: "user" | "assistant";
@@ -98,6 +107,27 @@ type StreamEvent =
   | { type: "done"; sources?: ChatSource[] }
   | { type: "error"; error?: string }
   | { type: "tasks"; tasks: CreatedTask[] };
+
+/** The "make flashcards" questions shown under the student's message. */
+type FlashcardWizard = {
+  topic: string;
+  presetCount: number | null;
+  /** The student's original words, put back in the box if they cancel. */
+  sourceText: string;
+};
+
+const deckCache = new Map<string, FlashcardDeck | null>();
+/** Decoding a deck parses JSON, so remember results while the page re-renders. */
+function deckOf(content: string) {
+  if (!content.startsWith("```zohra-flashcards")) return null;
+  if (deckCache.has(content)) return deckCache.get(content) ?? null;
+  const deck = decodeDeck(content);
+  if (deck) {
+    if (deckCache.size > 40) deckCache.clear();
+    deckCache.set(content, deck);
+  }
+  return deck;
+}
 
 type Conversation = {
   id: string;
@@ -299,7 +329,7 @@ function Heading({
   const Tag = `h${level}` as "h1" | "h2" | "h3";
   return (
     <Tag className="zg-h">
-      <HeadingIcon text={textOf(children)} size={level === 3 ? 14 : 16} />
+      <HeadingIcon text={textOf(children)} size={level === 3 ? 18 : 20} />
       <span>{children}</span>
     </Tag>
   );
@@ -320,19 +350,19 @@ const mdComponents: Components = {
     </a>
   ),
   pre: ({ children }) => (
-    <pre className="zg-pre my-2.5 max-w-full overflow-x-auto rounded-lg p-3 text-[12px] leading-5">
+    <pre className="zg-pre my-4 max-w-full overflow-x-auto rounded-xl p-4 text-[13px] leading-6">
       {children}
     </pre>
   ),
   code: ({ children, className }) =>
     className ? (
-      <code className="font-mono text-[11.5px]">{children}</code>
+      <code className="font-mono text-[12.5px]">{children}</code>
     ) : (
       <code className="zg-code">{children}</code>
     ),
   table: ({ children }) => (
-    <div className="zg-table-wrap my-2.5 max-w-full overflow-x-auto">
-      <table className="w-full border-collapse text-left text-[12px]">
+    <div className="zg-table-wrap my-4 max-w-full overflow-x-auto">
+      <table className="w-full border-collapse text-left text-sm">
         {children}
       </table>
     </div>
@@ -340,7 +370,7 @@ const mdComponents: Components = {
   th: ({ children }) => <th className="zg-th">{children}</th>,
   td: ({ children }) => <td className="zg-td">{children}</td>,
   blockquote: ({ children }) => (
-    <blockquote className="my-2.5 border-l-2 border-emerald-500/60 pl-3 text-muted-foreground">
+    <blockquote className="my-4 border-l-2 border-emerald-500/60 pl-4 text-muted-foreground">
       {children}
     </blockquote>
   ),
@@ -348,7 +378,7 @@ const mdComponents: Components = {
 
 function FormattedReply({ content }: { content: string }) {
   return (
-    <div className="chat-markdown min-w-0 text-[13px] leading-[1.55] text-foreground/90">
+    <div className="chat-markdown min-w-0 text-[14px] leading-[1.6] text-foreground/90">
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkMath]}
         rehypePlugins={[
@@ -368,8 +398,8 @@ function AiAvatar({ size = "md" }: { size?: "md" | "lg" }) {
   return (
     <span
       className={cn(
-        "zg-avatar-ai grid shrink-0 place-items-center overflow-hidden rounded-full p-1",
-        size === "lg" ? "size-7" : "size-6",
+        "zg-avatar-ai grid shrink-0 place-items-center overflow-hidden rounded-full p-1.5",
+        size === "lg" ? "size-9" : "size-8",
       )}
     >
       <Image
@@ -400,28 +430,28 @@ function PanelCard({
 }) {
   const body = (
     <>
-      <span className="zg-tile size-8">
-        <Icon size={compact ? 15 : 17} aria-hidden="true" />
+      <span className="zg-tile size-10">
+        <Icon size={compact ? 19 : 22} aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[12.5px] font-semibold leading-tight text-foreground">
+        <span className="block text-[14.5px] font-semibold leading-tight text-foreground">
           {title}
         </span>
         {subtitle ? (
-          <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">
+          <span className="mt-1 block text-[12.5px] leading-snug text-muted-foreground">
             {subtitle}
           </span>
         ) : null}
       </span>
       <ChevronRight
-        size={14}
+        size={17}
         aria-hidden="true"
         className="shrink-0 text-muted-foreground"
       />
     </>
   );
   const cls = cn(
-    "zg-card flex w-full items-center gap-2.5 px-3 py-2 text-left",
+    "zg-card flex w-full items-center gap-3 px-3.5 py-[14px] text-left",
     zgFocus,
   );
   return href ? (
@@ -447,7 +477,6 @@ export default function AIChat({
   const { data: session } = useSession();
   const userName = session?.user?.name ?? null;
   const userEmail = session?.user?.email ?? null;
-  const userImage = session?.user?.image ?? null;
   const userInitials = initialsOf(userName, userEmail);
 
   const [messages, setMessages] = useState<Message[]>([]);
@@ -479,6 +508,9 @@ export default function AIChat({
   const [files, setFiles] = useState<LibraryFile[]>([]);
   const [attachedIds, setAttachedIds] = useState<string[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [wizard, setWizard] = useState<FlashcardWizard | null>(null);
+  const [makingCards, setMakingCards] = useState(false);
+  const flashcardRef = useRef<FlashcardRequest | null>(null);
   const [engine, setEngine] = useState("Gemini");
   const [isMac, setIsMac] = useState(false);
   const [query, setQuery] = useState("");
@@ -609,7 +641,7 @@ export default function AIChat({
         behavior: loading ? "auto" : "smooth",
         block: "end",
       });
-  }, [messages, loading]);
+  }, [messages, loading, wizard]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -629,8 +661,8 @@ export default function AIChat({
   useEffect(() => {
     const box = composerRef.current;
     if (!box) return;
-    box.style.height = "40px";
-    box.style.height = `${Math.min(box.scrollHeight, 144)}px`;
+    box.style.height = "48px";
+    box.style.height = `${Math.min(box.scrollHeight, 160)}px`;
   }, [input]);
 
   useEffect(() => {
@@ -705,11 +737,50 @@ export default function AIChat({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dirty]);
 
-  async function sendMessage(content = input.trim(), retry = false) {
+  async function sendMessage(
+    content = input.trim(),
+    retry = false,
+    flashcards?: FlashcardRequest,
+  ) {
     if (!content || loading) return;
+
+    // "Make flashcards for X": ask the setup questions first, then generate.
+    if (!retry && !flashcards) {
+      const intent = detectFlashcardIntent(content);
+      const lastDeck = [...messages]
+        .reverse()
+        .map((message) =>
+          message.role === "assistant" ? deckOf(message.content) : null,
+        )
+        .find(Boolean);
+      const topic =
+        intent?.topic ||
+        (intent ? (attachedIds.length ? "your attached files" : lastDeck?.title) : "");
+      if (intent && topic) {
+        const kept =
+          wizard || (messages.at(-1)?.role === "user" && error)
+            ? messages.slice(0, -1)
+            : messages;
+        setMessages([...kept, { role: "user", content, at: Date.now() }]);
+        setInput("");
+        setError("");
+        setNotice("");
+        stickRef.current = true;
+        flashcardRef.current = null;
+        setWizard({ topic, presetCount: intent.count, sourceText: content });
+        return;
+      }
+    }
+
+    if (flashcards) flashcardRef.current = flashcards;
+    else if (!retry) flashcardRef.current = null;
+    // A normal message replaces any unanswered setup card (and its dangling question).
+    const dropDangling = !retry && Boolean(wizard);
+    setWizard(null);
+    setMakingCards(Boolean(flashcards));
     const base = retry
       ? messages
-      : messages.at(-1)?.role === "user" && error
+      : dropDangling || (messages.at(-1)?.role === "user" && error)
         ? messages.slice(0, -1)
         : messages;
     const nextMessages = retry
@@ -739,6 +810,7 @@ export default function AIChat({
             : nextMessages.slice(-100).map(toPayload),
           ...(conversationId ? { conversationId } : {}),
           ...(attachedIds.length ? { resourceIds: attachedIds } : {}),
+          ...(flashcards ? { flashcards } : {}),
         }),
       });
 
@@ -861,7 +933,10 @@ export default function AIChat({
       setMessages(nextMessages);
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
-      if (runRef.current === runId) setLoading(false);
+      if (runRef.current === runId) {
+        setLoading(false);
+        setMakingCards(false);
+      }
     }
   }
 
@@ -870,6 +945,7 @@ export default function AIChat({
     abortRef.current?.abort();
     setLoading(false);
     setMessages([]);
+    setWizard(null);
     setInput("");
     setError("");
     setNotice("");
@@ -957,6 +1033,7 @@ export default function AIChat({
     setLoading(false);
     setHistoryOpen(false);
     setMenuId(null);
+    setWizard(null);
     setError("");
     setNotice("");
     try {
@@ -1121,7 +1198,7 @@ export default function AIChat({
       renamingId === item.id && renameWhere === "sidebar";
     return (
       <li key={item.id}>
-        <div className={cn("zg-row group min-h-8", active && "zg-row-active")}>
+        <div className={cn("zg-row group min-h-9", active && "zg-row-active")}>
           {renamingHere ? (
             <form
               className="flex min-w-0 flex-1 gap-1 py-0.5"
@@ -1139,14 +1216,14 @@ export default function AIChat({
                   if (event.key === "Escape") setRenamingId(null);
                 }}
                 aria-label="Conversation title"
-                className={cn("zg-input min-w-0 flex-1 px-2 py-1 text-[12.5px]", zgFocus)}
+                className={cn("zg-input min-w-0 flex-1 px-2.5 py-1.5 text-sm", zgFocus)}
               />
               <button
                 type="submit"
                 aria-label="Save title"
-                className={cn("zg-icon-btn size-7", zgFocus)}
+                className={cn("zg-icon-btn size-9", zgFocus)}
               >
-                <Check size={13} />
+                <Check size={15} />
               </button>
             </form>
           ) : (
@@ -1156,20 +1233,20 @@ export default function AIChat({
                 onClick={() => void openConversation(item.id)}
                 aria-current={active ? "true" : undefined}
                 className={cn(
-                  "flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-2.5 text-left text-[12.5px]",
+                  "flex min-w-0 flex-1 items-center gap-3 py-2 pl-3 text-left text-[14px]",
                   active ? "font-medium text-foreground" : "text-foreground/85",
                   zgFocus,
                 )}
               >
                 {isPinned ? (
                   <Pin
-                    size={14}
+                    size={17}
                     aria-hidden="true"
                     className="shrink-0 text-muted-foreground"
                   />
                 ) : (
                   <MessageCircle
-                    size={14}
+                    size={17}
                     aria-hidden="true"
                     className="shrink-0 text-muted-foreground"
                   />
@@ -1182,26 +1259,26 @@ export default function AIChat({
                 aria-expanded={menuId === item.id}
                 onClick={() => setMenuId(menuId === item.id ? null : item.id)}
                 className={cn(
-                  "zg-icon-btn mr-1 size-7 shrink-0 transition",
+                  "zg-icon-btn mr-1 size-9 shrink-0 transition",
                   active || menuId === item.id
                     ? "opacity-100"
                     : "opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100",
                   zgFocus,
                 )}
               >
-                <MoreHorizontal size={14} />
+                <MoreHorizontal size={17} />
               </button>
             </>
           )}
         </div>
         {menuId === item.id && (
-          <div className="zg-glass-sm mx-1 mb-1 mt-1 flex items-center gap-1 rounded-lg p-0.5">
+          <div className="zg-glass-sm mx-1 mb-1 mt-1 flex items-center gap-1 rounded-xl p-1">
             <button
               type="button"
               onClick={() => togglePin(item.id)}
               className={cn("zg-menu-btn flex-1", zgFocus)}
             >
-              {isPinned ? <PinOff size={12} /> : <Pin size={12} />}
+              {isPinned ? <PinOff size={14} /> : <Pin size={14} />}
               {isPinned ? "Unpin" : "Pin"}
             </button>
             <button
@@ -1214,7 +1291,7 @@ export default function AIChat({
               }}
               className={cn("zg-menu-btn flex-1", zgFocus)}
             >
-              <Pencil size={12} /> Rename
+              <Pencil size={14} /> Rename
             </button>
             <button
               type="button"
@@ -1224,7 +1301,7 @@ export default function AIChat({
               }}
               className={cn("zg-menu-btn flex-1 hover:text-red-500", zgFocus)}
             >
-              <Trash2 size={12} /> Delete
+              <Trash2 size={14} /> Delete
             </button>
           </div>
         )}
@@ -1234,16 +1311,16 @@ export default function AIChat({
 
   const sidebar = (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center gap-2 px-3 pb-1 pt-3">
+      <div className="flex items-center gap-2.5 px-4 pb-1 pt-4">
         <Image
           src="/Logo.svg"
           alt=""
           width={22}
           height={24}
           priority
-          className="size-5 shrink-0 object-contain"
+          className="size-6 shrink-0 object-contain"
         />
-        <p className="text-[14px] font-semibold tracking-[-0.02em] text-foreground">
+        <p className="text-[16px] font-semibold tracking-[-0.02em] text-foreground">
           Zohra AI
         </p>
         <span className="zg-badge">AI</span>
@@ -1251,23 +1328,23 @@ export default function AIChat({
           type="button"
           onClick={toggleSidebar}
           aria-label="Collapse sidebar"
-          className={cn("zg-icon-btn ml-auto size-7", zgFocus)}
+          className={cn("zg-icon-btn ml-auto size-9", zgFocus)}
         >
-          <PanelLeft size={16} className="hidden lg:block" />
-          <X size={16} className="lg:hidden" />
+          <PanelLeft size={20} className="hidden lg:block" />
+          <X size={19} className="lg:hidden" />
         </button>
       </div>
 
-      <div className="px-3 pt-2.5">
+      <div className="px-3.5 pt-3">
         <button
           type="button"
           onClick={requestNew}
           className={cn(
-            "zg-btn-primary flex h-9 w-full items-center gap-2 px-3 text-[12.5px] font-medium",
+            "zg-btn-primary flex h-11 w-full items-center gap-3 px-3.5 text-[14px] font-medium",
             zgFocus,
           )}
         >
-          <Plus size={16} aria-hidden="true" />
+          <Plus size={20} aria-hidden="true" />
           New chat
           <span className="zg-kbd ml-auto hidden sm:inline-flex">
             {shortcutKey} N
@@ -1275,13 +1352,13 @@ export default function AIChat({
         </button>
       </div>
 
-      <div className="px-3 pt-2">
+      <div className="px-3.5 pt-2.5">
         <label className="zg-search relative block">
           <span className="sr-only">Search conversations</span>
           <Search
-            size={15}
+            size={19}
             aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground"
           />
           <input
             ref={searchRef}
@@ -1289,12 +1366,12 @@ export default function AIChat({
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search conversations..."
             className={cn(
-              "h-8 w-full bg-transparent pl-9 pr-12 text-[12.5px] text-foreground placeholder:text-muted-foreground",
+              "h-10 w-full bg-transparent pl-10 pr-14 text-[13.5px] text-foreground placeholder:text-muted-foreground",
               zgFocus,
               "rounded-[inherit]",
             )}
           />
-          <span className="zg-kbd pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 sm:inline-flex">
+          <span className="zg-kbd pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 sm:inline-flex">
             {shortcutKey} K
           </span>
         </label>
@@ -1302,11 +1379,11 @@ export default function AIChat({
 
       <nav
         aria-label="Conversations"
-        className="zg-scroll mt-3 flex-1 overflow-y-auto px-2 pb-2"
+        className="zg-scroll mt-4 flex-1 overflow-y-auto px-2.5 pb-2.5"
       >
         {pinnedItems.length > 0 && (
-          <section className="mb-3">
-            <h2 className="px-2.5 pb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+          <section className="mb-5">
+            <h2 className="px-3 pb-1.5 text-[15px] font-medium text-muted-foreground">
               Pinned
             </h2>
             <ul>{pinnedItems.map(renderRow)}</ul>
@@ -1314,14 +1391,14 @@ export default function AIChat({
         )}
 
         <section>
-          <h2 className="px-2.5 pb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+          <h2 className="px-3 pb-1.5 text-[15px] font-medium text-muted-foreground">
             Recent
           </h2>
           <ul>
             {!conversationId && !needle && (
               <li>
                 <div className="zg-row zg-row-active">
-                  <span className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-2.5 text-[12.5px] font-medium text-foreground">
+                  <span className="flex min-w-0 flex-1 items-center gap-3 py-2 pl-3 text-[14px] font-medium text-foreground">
                     <MessageCircle
                       size={17}
                       aria-hidden="true"
@@ -1329,8 +1406,8 @@ export default function AIChat({
                     />
                     <span className="truncate">New Chat</span>
                   </span>
-                  <span className="mr-1 grid size-7 shrink-0 place-items-center text-muted-foreground">
-                    <MoreHorizontal size={14} aria-hidden="true" />
+                  <span className="mr-1 grid size-9 shrink-0 place-items-center text-muted-foreground">
+                    <MoreHorizontal size={17} aria-hidden="true" />
                   </span>
                 </div>
               </li>
@@ -1338,13 +1415,13 @@ export default function AIChat({
             {recentItems.map(renderRow)}
           </ul>
           {conversations.length === 0 && (
-            <p className="px-2.5 py-2 text-[12px] leading-5 text-muted-foreground">
+            <p className="px-3 py-3 text-sm leading-6 text-muted-foreground">
               Chats you save will be listed here.
             </p>
           )}
           {conversations.length > 0 &&
             pinnedItems.length + recentAll.length === 0 && (
-              <p className="px-2.5 py-2 text-[12px] leading-5 text-muted-foreground">
+              <p className="px-3 py-3 text-sm leading-6 text-muted-foreground">
                 No chats match &ldquo;{query}&rdquo;.
               </p>
             )}
@@ -1353,13 +1430,13 @@ export default function AIChat({
               type="button"
               onClick={() => setShowAll((all) => !all)}
               className={cn(
-                "mt-1 flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12px] text-foreground/80 hover:text-foreground",
+                "mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-[14.5px] text-foreground/80 hover:text-foreground",
                 zgFocus,
               )}
             >
               {showAll ? "Show less" : "Show more"}
               <ChevronDown
-                size={14}
+                size={16}
                 aria-hidden="true"
                 className={cn("transition", showAll && "rotate-180")}
               />
@@ -1368,42 +1445,31 @@ export default function AIChat({
         </section>
       </nav>
 
-      <div className="zg-divider flex items-center gap-2.5 px-3 py-2.5">
-        <span className="zg-avatar-user grid size-8 shrink-0 place-items-center overflow-hidden rounded-full text-[12px] font-semibold">
-          {userImage ? (
-            <Image
-              src={userImage}
-              alt={`${userName ?? "User"} profile photo`}
-              width={32}
-              height={32}
-              unoptimized
-              className="size-full object-cover"
-            />
-          ) : (
-            userInitials
-          )}
+      <div className="zg-divider flex items-center gap-3 px-4 py-3">
+        <span className="zg-avatar-user grid size-11 shrink-0 place-items-center rounded-full text-[15px] font-semibold">
+          {userInitials}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[12.5px] font-semibold leading-tight text-foreground">
+          <p className="truncate text-[15px] font-semibold leading-tight text-foreground">
             {userName ?? "Your account"}
           </p>
-          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+          <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
             {userEmail ?? "Signed in"}
           </p>
         </div>
         <Link
           href="/dashboard"
           aria-label="Back to dashboard"
-          className={cn("zg-icon-btn size-7 shrink-0", zgFocus)}
+          className={cn("zg-icon-btn size-9 shrink-0", zgFocus)}
         >
-          <LayoutDashboard size={15} />
+          <LayoutDashboard size={18} />
         </Link>
         <Link
           href="/settings"
           aria-label="Settings"
-          className={cn("zg-icon-btn size-7 shrink-0", zgFocus)}
+          className={cn("zg-icon-btn size-9 shrink-0", zgFocus)}
         >
-          <Settings size={15} />
+          <Settings size={19} />
         </Link>
       </div>
     </div>
@@ -1411,27 +1477,27 @@ export default function AIChat({
 
   const toolsPanel = (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center gap-2 px-4 pb-2.5 pt-4">
+      <div className="flex items-center gap-3 px-6 pb-3 pt-6">
         <Layers
-          size={18}
+          size={24}
           strokeWidth={1.7}
           aria-hidden="true"
           className="shrink-0 text-foreground"
         />
-        <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-foreground">
+        <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-foreground">
           Context &amp; Tools
         </h2>
         <button
           type="button"
           onClick={() => setPanelOpen(false)}
           aria-label="Close context and tools"
-          className={cn("zg-icon-btn ml-auto size-7 xl:hidden", zgFocus)}
+          className={cn("zg-icon-btn ml-auto size-9 xl:hidden", zgFocus)}
         >
-          <X size={15} />
+          <X size={18} />
         </button>
       </div>
 
-      <div role="tablist" aria-label="Context and tools" className="zg-tabs mx-4 flex">
+      <div role="tablist" aria-label="Context and tools" className="zg-tabs mx-6 flex">
         {(
           [
             ["context", "Context"],
@@ -1454,26 +1520,26 @@ export default function AIChat({
       <div
         role="tabpanel"
         aria-label={tab === "context" ? "Context" : "Tools"}
-        className="zg-scroll min-h-0 flex-1 overflow-y-auto px-3.5 pb-4 pt-3.5"
+        className="zg-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-5"
       >
         {tab === "context" ? (
           <>
-            <h3 className="px-1 text-[13px] font-semibold text-foreground">
+            <h3 className="px-1 text-[17px] font-semibold text-foreground">
               Your context
             </h3>
-            <p className="mt-1 px-1 text-[12px] leading-[1.45] text-muted-foreground">
+            <p className="mt-1.5 px-1 text-[14px] leading-[1.45] text-muted-foreground">
               Give Zohra AI relevant information to get more accurate and
               personalized help.
             </p>
-            <div className="mt-3 space-y-1.5">
+            <div className="mt-4 space-y-2.5">
               {contextLinks.map((item) => (
                 <PanelCard key={item.title} {...item} />
               ))}
             </div>
-            <h3 className="mt-5 px-1 text-[13px] font-semibold text-foreground">
+            <h3 className="mt-7 px-1 text-[17px] font-semibold text-foreground">
               Your resources
             </h3>
-            <div className="mt-2 space-y-1.5">
+            <div className="mt-3 space-y-2.5">
               {resourceLinks.map((item) => (
                 <PanelCard key={item.title} {...item} compact />
               ))}
@@ -1481,7 +1547,7 @@ export default function AIChat({
           </>
         ) : (
           <>
-            <div className="space-y-1.5">
+            <div className="space-y-2.5">
               {mainTools.map((tool) => (
                 <PanelCard
                   key={tool.title}
@@ -1492,10 +1558,10 @@ export default function AIChat({
                 />
               ))}
             </div>
-            <h3 className="mt-5 px-1 text-[13px] font-semibold text-foreground">
+            <h3 className="mt-7 px-1 text-[16px] font-semibold text-foreground">
               More Tools
             </h3>
-            <div className="mt-2 space-y-1.5">
+            <div className="mt-3 space-y-2.5">
               {moreTools.map((tool) => (
                 <PanelCard
                   key={tool.title}
@@ -1516,31 +1582,31 @@ export default function AIChat({
     <section className="zg relative flex h-dvh min-h-[380px] w-full overflow-hidden text-foreground">
       <div aria-hidden="true" className="zg-bg absolute inset-0" />
 
-      <div className="relative z-10 flex h-full w-full gap-2 p-2">
+      <div className="relative z-10 flex h-full w-full gap-3 p-3">
         <aside
           aria-hidden={sidebarHidden}
           inert={sidebarHidden}
           className={cn(
-            "zg-glass hidden shrink-0 overflow-hidden rounded-[18px] lg:block",
+            "zg-glass hidden shrink-0 overflow-hidden rounded-[24px] lg:block",
             "transition-[width,opacity] duration-300 ease-in-out motion-reduce:transition-none",
             sidebarHidden
               ? "pointer-events-none w-0 border-transparent opacity-0"
-              : "w-[256px] opacity-100",
+              : "w-[300px] opacity-100",
           )}
         >
           {sidebar}
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex h-12 shrink-0 items-center justify-between gap-2 px-1 sm:px-3">
-            <div className="flex min-w-0 items-center gap-2">
+          <header className="flex h-[68px] shrink-0 items-center justify-between gap-3 px-1 sm:px-3">
+            <div className="flex min-w-0 items-center gap-2.5">
               <button
                 type="button"
                 aria-label="Open saved conversations"
                 onClick={() => setHistoryOpen(true)}
-                className={cn("zg-icon-btn size-8 shrink-0 lg:hidden", zgFocus)}
+                className={cn("zg-icon-btn size-10 shrink-0 lg:hidden", zgFocus)}
               >
-                <Menu size={17} />
+                <Menu size={20} />
               </button>
               {sidebarHidden && (
                 <button
@@ -1548,24 +1614,24 @@ export default function AIChat({
                   aria-label="Show sidebar"
                   onClick={() => setSidebarHidden(false)}
                   className={cn(
-                    "zg-icon-btn hidden size-8 shrink-0 lg:grid",
+                    "zg-icon-btn hidden size-10 shrink-0 lg:grid",
                     zgFocus,
                   )}
                 >
-                  <PanelLeft size={17} />
+                  <PanelLeft size={20} />
                 </button>
               )}
               {hasChat ? (
                 <Link
                   href="/dashboard"
                   aria-label="Back to dashboard"
-                  className={cn("zg-icon-btn size-8 shrink-0", zgFocus)}
+                  className={cn("zg-icon-btn size-10 shrink-0", zgFocus)}
                 >
-                  <ArrowLeft size={17} />
+                  <ArrowLeft size={21} />
                 </Link>
               ) : (
                 <MessageCircle
-                  size={20}
+                  size={26}
                   strokeWidth={1.6}
                   aria-hidden="true"
                   className="hidden shrink-0 text-foreground sm:block"
@@ -1589,19 +1655,19 @@ export default function AIChat({
                         if (event.key === "Escape") setRenamingId(null);
                       }}
                       aria-label="Conversation title"
-                      className={cn("zg-input h-8 w-[min(46vw,300px)] px-2.5 text-[14px]", zgFocus)}
+                      className={cn("zg-input h-9 w-[min(46vw,320px)] px-3 text-[16px]", zgFocus)}
                     />
                     <button
                       type="submit"
                       aria-label="Save title"
-                      className={cn("zg-icon-btn size-7", zgFocus)}
+                      className={cn("zg-icon-btn size-9", zgFocus)}
                     >
-                      <Check size={14} />
+                      <Check size={16} />
                     </button>
                   </form>
                 ) : (
                   <div className="flex items-center gap-2">
-                    <h1 className="truncate text-[15px] font-semibold leading-tight tracking-[-0.01em] text-foreground">
+                    <h1 className="truncate text-[20px] font-semibold leading-tight tracking-[-0.01em] text-foreground">
                       {conversationId
                         ? activeTitle
                         : messages.length > 0
@@ -1618,16 +1684,16 @@ export default function AIChat({
                           setRenameValue(activeTitle);
                         }}
                         className={cn(
-                          "zg-icon-btn size-6 shrink-0 text-muted-foreground",
+                          "zg-icon-btn size-8 shrink-0 text-muted-foreground",
                           zgFocus,
                         )}
                       >
-                        <Pencil size={12} />
+                        <Pencil size={15} />
                       </button>
                     )}
                   </div>
                 )}
-                <p className="truncate text-[11px] text-muted-foreground">
+                <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
                   {conversationId && activeConversation
                     ? `Last updated ${formatUpdated(activeConversation.updatedAt)}`
                     : messages.length > 0
@@ -1639,16 +1705,16 @@ export default function AIChat({
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-2">
               <span
                 className="zg-chip hidden sm:inline-flex"
                 title="The engine that answered last. Zohra picks it automatically."
               >
-                <Sparkles size={13} aria-hidden="true" />
+                <Sparkles size={17} aria-hidden="true" />
                 {engine}
               </span>
               <span className="zg-chip hidden md:inline-flex">
-                <BookOpen size={13} aria-hidden="true" />
+                <BookOpen size={17} aria-hidden="true" />
                 Study mode
               </span>
               {dirty && !loading && messages.at(-1)?.role === "assistant" && (
@@ -1658,7 +1724,7 @@ export default function AIChat({
                   onClick={() => void saveConversation()}
                   className={cn("zg-chip hover:text-foreground disabled:opacity-50", zgFocus)}
                 >
-                  <Save size={13} aria-hidden="true" />
+                  <Save size={16} aria-hidden="true" />
                   <span className="hidden sm:inline">
                     {saving ? "Saving" : "Save chat"}
                   </span>
@@ -1668,9 +1734,9 @@ export default function AIChat({
                 type="button"
                 onClick={togglePanel}
                 aria-label="Show context and tools"
-                className={cn("zg-icon-btn size-8", zgFocus)}
+                className={cn("zg-icon-btn size-10", zgFocus)}
               >
-                <PanelRight size={17} />
+                <PanelRight size={20} />
               </button>
               <div ref={moreRef} className="relative">
                 <button
@@ -1678,14 +1744,14 @@ export default function AIChat({
                   aria-label="More options"
                   aria-expanded={moreOpen}
                   onClick={() => setMoreOpen((open) => !open)}
-                  className={cn("zg-chip !size-8 justify-center !px-0", zgFocus)}
+                  className={cn("zg-chip size-[46px] justify-center !px-0", zgFocus)}
                 >
-                  <MoreHorizontal size={16} />
+                  <MoreHorizontal size={20} />
                 </button>
                 {moreOpen && (
                   <div
                     role="menu"
-                    className="zg-glass-strong absolute right-0 top-[calc(100%+6px)] z-30 w-48 rounded-xl p-1"
+                    className="zg-glass-strong absolute right-0 top-[calc(100%+8px)] z-30 w-56 rounded-2xl p-1.5"
                   >
                     {dirty &&
                       !loading &&
@@ -1699,7 +1765,7 @@ export default function AIChat({
                           }}
                           className={cn("zg-menu-item", zgFocus)}
                         >
-                          <Save size={14} /> Save chat
+                          <Save size={16} /> Save chat
                         </button>
                       )}
                     <button
@@ -1708,7 +1774,7 @@ export default function AIChat({
                       onClick={requestNew}
                       className={cn("zg-menu-item", zgFocus)}
                     >
-                      <Plus size={14} /> New chat
+                      <Plus size={16} /> New chat
                     </button>
                     <button
                       type="button"
@@ -1719,8 +1785,8 @@ export default function AIChat({
                       }}
                       className={cn("zg-menu-item", zgFocus)}
                     >
-                      <Sun size={14} className="hidden dark:block" />
-                      <Moon size={14} className="block dark:hidden" />
+                      <Sun size={16} className="hidden dark:block" />
+                      <Moon size={16} className="block dark:hidden" />
                       <span className="hidden dark:inline">Light mode</span>
                       <span className="dark:hidden">Dark mode</span>
                     </button>
@@ -1729,7 +1795,7 @@ export default function AIChat({
                       role="menuitem"
                       className={cn("zg-menu-item", zgFocus)}
                     >
-                      <LayoutDashboard size={14} /> Back to dashboard
+                      <LayoutDashboard size={16} /> Back to dashboard
                     </Link>
                     {conversationId && (
                       <button
@@ -1741,7 +1807,7 @@ export default function AIChat({
                         }}
                         className={cn("zg-menu-item hover:!text-red-500", zgFocus)}
                       >
-                        <Trash2 size={14} /> Delete chat
+                        <Trash2 size={16} /> Delete chat
                       </button>
                     )}
                   </div>
@@ -1756,55 +1822,55 @@ export default function AIChat({
               stickRef.current =
                 el.scrollHeight - el.scrollTop - el.clientHeight < 120;
             }}
-            className="zg-scroll flex-1 overflow-y-auto px-1 py-3 sm:px-4"
+            className="zg-scroll flex-1 overflow-y-auto px-1 py-4 sm:px-4"
           >
             {messages.length === 0 ? (
-              <div className="mx-auto flex min-h-full max-w-[680px] flex-col items-center justify-center pb-4 text-center">
-                <div className="zg-glass-sm grid size-12 place-items-center rounded-xl p-2.5">
+              <div className="mx-auto flex min-h-full max-w-[860px] flex-col items-center justify-center pb-6 text-center">
+                <div className="zg-glass-sm grid size-[72px] place-items-center rounded-2xl p-3">
                   <Image
                     src="/Logo.svg"
                     alt="Zohra logo"
-                    width={28}
-                    height={30}
+                    width={36}
+                    height={40}
                     priority
                     className="h-full w-full object-contain"
                   />
                 </div>
-                <h2 className="mt-4 text-[19px] font-bold leading-[1.2] tracking-[-0.025em] text-foreground sm:text-[22px]">
+                <h2 className="mt-7 text-[26px] font-bold leading-[1.2] tracking-[-0.03em] text-foreground sm:text-[32px]">
                   {attachedIds.length
                     ? "What should Zohra do with your files?"
                     : "How can I help with your studies?"}
                 </h2>
-                <p className="mt-2 max-w-[46ch] text-[12.5px] leading-[1.5] text-muted-foreground">
+                <p className="mt-3 max-w-[48ch] text-[14px] leading-[1.55] text-muted-foreground">
                   {attachedIds.length
                     ? "Ask anything about them, or start with one of the options below."
                     : "Ask questions, explain concepts, summarize notes, solve problems, or create a study plan — tailored to your courses and goals."}
                 </p>
 
-                <div className="mt-5 grid w-full gap-2 text-left sm:grid-cols-2">
+                <div className="mt-7 grid w-full gap-3 text-left sm:grid-cols-2">
                   {heroTools.map((tool) => (
                     <button
                       key={tool.title}
                       type="button"
                       onClick={() => applyTool(tool)}
                       className={cn(
-                        "zg-card flex min-h-[52px] items-center gap-2.5 px-3 py-2",
+                        "zg-card flex min-h-[74px] items-center gap-3 px-3.5 py-3",
                         zgFocus,
                       )}
                     >
-                      <span className="zg-tile size-9 rounded-lg">
-                        <tool.icon size={17} aria-hidden="true" />
+                      <span className="zg-tile size-12 rounded-xl">
+                        <tool.icon size={22} aria-hidden="true" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[13px] font-semibold leading-tight text-foreground">
+                        <span className="block text-[15px] font-semibold leading-tight text-foreground">
                           {tool.title}
                         </span>
-                        <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">
+                        <span className="mt-1 block text-[12.5px] leading-snug text-muted-foreground">
                           {tool.subtitle}
                         </span>
                       </span>
                       <ArrowRight
-                        size={15}
+                        size={20}
                         aria-hidden="true"
                         className="shrink-0 text-foreground/80"
                       />
@@ -1813,66 +1879,70 @@ export default function AIChat({
                 </div>
               </div>
             ) : (
-              <div className="mx-auto max-w-[780px] pb-4">
+              <div className="mx-auto max-w-[900px] pb-6">
                 {messages.map((message, index) =>
                   message.role === "user" ? (
                     <div
                       key={`${index}-user`}
-                      className="mt-3.5 flex items-start justify-end gap-2 first:mt-0"
+                      className="mt-5 flex items-start justify-end gap-3 first:mt-0"
                     >
-                      <div className="flex min-w-0 max-w-[85%] flex-col items-end sm:max-w-[72%]">
-                        <p className="zg-user-bubble whitespace-pre-wrap break-words px-3 py-1.5 text-[13px] leading-[1.5]">
+                      <div className="flex min-w-0 max-w-[85%] flex-col items-end sm:max-w-[75%]">
+                        <p className="zg-user-bubble whitespace-pre-wrap break-words px-4 py-2.5 text-[14px] leading-[1.55]">
                           {message.content}
                         </p>
                         {formatTime(message.at) && (
-                          <span className="mt-1 px-1 text-[10.5px] text-muted-foreground">
+                          <span className="mt-1.5 px-1 text-[12.5px] text-muted-foreground">
                             {formatTime(message.at)}
                           </span>
                         )}
                       </div>
-                      <span className="zg-avatar-user grid size-7 shrink-0 place-items-center overflow-hidden rounded-full text-[11px] font-semibold">
-                        {userImage ? (
-                          <Image
-                            src={userImage}
-                            alt=""
-                            width={28}
-                            height={28}
-                            unoptimized
-                            className="size-full object-cover"
-                          />
-                        ) : (
-                          userInitials
-                        )}
+                      <span className="zg-avatar-user grid size-11 shrink-0 place-items-center rounded-full text-[14.5px] font-semibold">
+                        {userInitials}
                       </span>
                     </div>
                   ) : (
                     <article
                       key={`${index}-assistant`}
-                      className="mt-3.5 flex items-start gap-2"
+                      className="mt-5 flex items-start gap-3"
                     >
                       <span className="hidden sm:block">
                         <AiAvatar size="lg" />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-baseline justify-between gap-2 px-1">
-                          <p className="text-[12px] font-semibold text-foreground">
+                        <div className="flex items-baseline justify-between gap-3 px-1">
+                          <p className="text-[14px] font-semibold text-foreground">
                             Zohra AI
                           </p>
                           {formatTime(message.at) && (
-                            <span className="text-[10.5px] text-muted-foreground">
+                            <span className="text-[12.5px] text-muted-foreground">
                               {formatTime(message.at)}
                             </span>
                           )}
                         </div>
-                        <div className="zg-reply mt-1 px-3 py-2.5 sm:px-3.5">
-                          <FormattedReply content={message.content} />
+                        <div
+                          className={cn(
+                            "mt-2",
+                            !deckOf(message.content) &&
+                              !looksLikeDeck(message.content) &&
+                              "zg-reply px-4 pb-3.5 pt-3.5 sm:px-5",
+                          )}
+                        >
+                          {deckOf(message.content) ? (
+                            <FlashcardDeckView deck={deckOf(message.content)!} />
+                          ) : looksLikeDeck(message.content) ? (
+                            <p className="px-1 text-[14px] text-muted-foreground">
+                              Making your flashcards…
+                            </p>
+                          ) : (
+                            <FormattedReply content={message.content} />
+                          )}
                           {message.tasks && message.tasks.length > 0 && (
-                            <div className="zg-note mt-3 p-2.5">
-                              <p className="text-[12.5px] font-medium">
+                            <div className="zg-note mt-4 p-3.5">
+                              <p className="text-sm font-medium">
                                 Added {message.tasks.length} task
                                 {message.tasks.length > 1 ? "s" : ""}
                               </p>
-                              <ul className="mt-1 space-y-0.5 text-[12px] text-muted-foreground">
+                              <ul className="mt-1.5 space-y-1 text-sm text-muted-foreground">
                                 {message.tasks.map((task) => (
                                   <li key={task.id}>
                                     {task.title}
@@ -1884,13 +1954,13 @@ export default function AIChat({
                               </ul>
                               <Link
                                 href="/calendar"
-                                className="mt-1.5 inline-block text-[12px] font-medium text-emerald-600 underline underline-offset-4 dark:text-emerald-300"
+                                className="mt-2 inline-block text-sm font-medium text-emerald-600 underline underline-offset-4 dark:text-emerald-300"
                               >
                                 See it in the calendar
                               </Link>
                             </div>
                           )}
-                          {loading && index === lastIndex && (
+                          {loading && index === lastIndex && !looksLikeDeck(message.content) && (
                             <span
                               aria-hidden="true"
                               className="ml-0.5 inline-block h-[1.1em] w-[2px] animate-pulse bg-emerald-400 align-text-bottom"
@@ -1898,16 +1968,16 @@ export default function AIChat({
                           )}
                           {message.sources && message.sources.length > 0 && (
                             <ul
-                              className="mt-3 flex flex-wrap gap-1"
+                              className="mt-4 flex flex-wrap gap-1.5"
                               aria-label="Files used for this answer"
                             >
                               {message.sources.map((source) => (
                                 <li
                                   key={source.id}
-                                  className="zg-chip !h-6 max-w-full !px-2 text-[11px]"
+                                  className="zg-chip !h-8 max-w-full !px-2.5 text-[13px]"
                                 >
-                                  <FileText size={11} className="shrink-0" />
-                                  <span className="max-w-[220px] truncate">
+                                  <FileText size={13} className="shrink-0" />
+                                  <span className="max-w-[240px] truncate">
                                     {source.name}
                                   </span>
                                 </li>
@@ -1915,27 +1985,31 @@ export default function AIChat({
                             </ul>
                           )}
                           {message.note && (
-                            <p className="mt-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11.5px] leading-[1.4] text-amber-900 dark:text-amber-200">
+                            <p className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[13px] leading-5 text-amber-900 dark:text-amber-200">
                               {message.note}
                             </p>
                           )}
                           {!(loading && index === lastIndex) && (
-                            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                            <div className="mt-4 flex flex-wrap items-center gap-2.5">
                               <button
                                 type="button"
-                                onClick={() =>
-                                  void copyReply(message.content, index)
-                                }
+                                onClick={() => {
+                                  const deck = deckOf(message.content);
+                                  void copyReply(
+                                    deck ? deckToText(deck) : message.content,
+                                    index,
+                                  );
+                                }}
                                 className={cn("zg-pill", zgFocus)}
                               >
                                 {copiedIndex === index ? (
-                                  <Check size={13} />
+                                  <Check size={16} />
                                 ) : (
-                                  <Copy size={13} />
+                                  <Copy size={16} />
                                 )}
                                 {copiedIndex === index ? "Copied" : "Copy"}
                               </button>
-                              {index === lastIndex && (
+                              {index === lastIndex && !deckOf(message.content) && (
                                 <button
                                   type="button"
                                   disabled={loading}
@@ -1946,7 +2020,7 @@ export default function AIChat({
                                   }
                                   className={cn("zg-pill", zgFocus)}
                                 >
-                                  <CircleCheck size={13} />
+                                  <CircleCheck size={16} />
                                   Create Tasks
                                 </button>
                               )}
@@ -1958,26 +2032,62 @@ export default function AIChat({
                   ),
                 )}
 
+                {wizard && !loading && (
+                  <article className="mt-5 flex items-start gap-3">
+                    <span className="hidden sm:block">
+                      <AiAvatar size="lg" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="px-1 text-[14px] font-semibold text-foreground">
+                        Zohra AI
+                      </p>
+                      <p className="mt-1 px-1 text-[14px] text-muted-foreground">
+                        Quick setup so the cards fit you.
+                      </p>
+                      <div className="mt-3">
+                        <FlashcardSetup
+                          key={wizard.sourceText}
+                          topic={wizard.topic}
+                          presetCount={wizard.presetCount}
+                          onSubmit={(request) => {
+                            void sendMessage(
+                              messages.at(-1)?.content ?? wizard.sourceText,
+                              true,
+                              request,
+                            );
+                          }}
+                          onCancel={() => {
+                            setMessages((current) => current.slice(0, -1));
+                            setInput(wizard.sourceText);
+                            setWizard(null);
+                            composerRef.current?.focus();
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </article>
+                )}
+
                 {loading && messages.at(-1)?.role !== "assistant" && (
                   <div
-                    className="mt-4 flex items-center gap-2 text-[12.5px] text-muted-foreground"
+                    className="mt-7 flex items-center gap-3.5 text-[14px] text-muted-foreground"
                     role="status"
                     aria-live="polite"
                   >
                     <span className="hidden sm:block">
                       <AiAvatar size="lg" />
                     </span>
-                    <span className="zg-reply flex items-center gap-2 px-3 py-2">
+                    <span className="zg-reply flex items-center gap-3 px-5 py-3.5">
                       <span aria-hidden="true" className="flex items-center gap-1">
                         {[0, 160, 320].map((delay) => (
                           <i
                             key={delay}
-                            className="size-1 animate-bounce rounded-full bg-emerald-400 motion-reduce:animate-none"
+                            className="size-1.5 animate-bounce rounded-full bg-emerald-400 motion-reduce:animate-none"
                             style={{ animationDelay: `${delay}ms` }}
                           />
                         ))}
                       </span>
-                      Thinking
+                      {makingCards ? "Making your flashcards" : "Thinking"}
                     </span>
                   </div>
                 )}
@@ -1985,7 +2095,7 @@ export default function AIChat({
                 {error && (
                   <div
                     role="alert"
-                    className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-[12.5px] leading-5 text-foreground"
+                    className="mt-6 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-[14px] leading-6 text-foreground"
                   >
                     <p>{error}</p>
                     {messages.at(-1)?.role === "user" && (
@@ -1993,7 +2103,11 @@ export default function AIChat({
                         type="button"
                         disabled={loading}
                         onClick={() =>
-                          void sendMessage(messages.at(-1)!.content, true)
+                          void sendMessage(
+                            messages.at(-1)!.content,
+                            true,
+                            flashcardRef.current ?? undefined,
+                          )
                         }
                         className={cn(
                           "mt-1 font-semibold underline underline-offset-4",
@@ -2008,7 +2122,7 @@ export default function AIChat({
                 {notice && (
                   <p
                     role="status"
-                    className="mt-4 text-[11.5px] text-muted-foreground"
+                    className="mt-6 text-[13px] text-muted-foreground"
                   >
                     {notice}
                   </p>
@@ -2018,26 +2132,26 @@ export default function AIChat({
             )}
           </div>
 
-          <footer className="shrink-0 px-1 pb-[max(env(safe-area-inset-bottom),0.25rem)] pt-1 sm:px-4 sm:pb-0.5">
+          <footer className="shrink-0 px-1 pb-[max(env(safe-area-inset-bottom),0.25rem)] pt-1 sm:px-4 sm:pb-1">
             <form
               ref={formRef}
               onSubmit={(event) => {
                 event.preventDefault();
                 void sendMessage();
               }}
-              className="relative mx-auto max-w-[780px]"
+              className="relative mx-auto max-w-[900px]"
             >
               {pickerOpen && (
                 <div
                   role="dialog"
                   aria-label="Choose files to ask about"
-                  className="zg-glass-strong zg-scroll absolute bottom-full left-0 right-0 z-20 mb-2 max-h-56 overflow-y-auto rounded-xl p-1.5"
+                  className="zg-glass-strong zg-scroll absolute bottom-full left-0 right-0 z-20 mb-3 max-h-64 overflow-y-auto rounded-2xl p-2"
                 >
-                  <p className="px-2.5 pb-1 pt-1 text-[11.5px] text-muted-foreground">
+                  <p className="px-3 pb-1 pt-1.5 text-[13px] text-muted-foreground">
                     Choose up to {MAX_ATTACHED_DOCUMENTS} files to ask about
                   </p>
                   {files.length === 0 ? (
-                    <p className="px-2.5 py-2 text-[12px] leading-5 text-muted-foreground">
+                    <p className="px-3 py-3 text-sm leading-6 text-muted-foreground">
                       No files are ready yet. Add a PDF on the{" "}
                       <Link
                         href="/upload"
@@ -2068,19 +2182,19 @@ export default function AIChat({
                           )}
                         >
                           <FileText
-                            size={14}
+                            size={16}
                             className="shrink-0 text-muted-foreground"
                           />
                           <span className="min-w-0 flex-1 truncate text-left">
                             {file.originalName}
                           </span>
                           {file.pageCount ? (
-                            <span className="shrink-0 text-[11px] text-muted-foreground">
+                            <span className="shrink-0 text-xs text-muted-foreground">
                               {file.pageCount} pages
                             </span>
                           ) : null}
                           {attached && (
-                            <Check size={14} className="shrink-0 text-emerald-500" />
+                            <Check size={16} className="shrink-0 text-emerald-500" />
                           )}
                         </button>
                       );
@@ -2091,17 +2205,17 @@ export default function AIChat({
 
               <div className="zg-composer">
                 {attachedIds.length > 0 && (
-                  <div className="flex flex-wrap gap-1 px-3 pt-2.5">
+                  <div className="flex flex-wrap gap-1.5 px-4 pt-3.5">
                     {attachedIds.map((id) => {
                       const file = files.find((item) => item.id === id);
                       if (!file) return null;
                       return (
                         <span
                           key={id}
-                          className="zg-chip !h-6 !gap-1 !pl-2 !pr-0.5 text-[11px]"
+                          className="zg-chip !h-8 !gap-1.5 !pl-2.5 !pr-1 text-[13px]"
                         >
-                          <FileText size={11} className="shrink-0" />
-                          <span className="max-w-[200px] truncate">
+                          <FileText size={13} className="shrink-0" />
+                          <span className="max-w-[220px] truncate">
                             {file.originalName}
                           </span>
                           <button
@@ -2112,9 +2226,9 @@ export default function AIChat({
                                 ids.filter((item) => item !== id),
                               )
                             }
-                            className={cn("zg-icon-btn size-5", zgFocus)}
+                            className={cn("zg-icon-btn size-6", zgFocus)}
                           >
-                            <X size={10} />
+                            <X size={12} />
                           </button>
                         </span>
                       );
@@ -2142,17 +2256,17 @@ export default function AIChat({
                   rows={1}
                   maxLength={4000}
                   disabled={loading}
-                  className="block max-h-36 min-h-10 w-full resize-none overflow-y-auto bg-transparent px-3.5 pb-0.5 pt-2.5 text-[13px] leading-5 text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-60"
+                  className="block max-h-40 min-h-12 w-full resize-none overflow-y-auto bg-transparent px-4 pb-1 pt-3.5 text-[14px] leading-6 text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-60"
                 />
-                <div className="flex items-center justify-between gap-2 px-2.5 pb-2 pt-1">
-                  <div className="flex min-w-0 items-center gap-1.5">
+                <div className="flex items-center justify-between gap-2 px-3 pb-3 pt-1.5">
+                  <div className="flex min-w-0 items-center gap-2.5">
                     <Link
                       href="/upload"
                       aria-label="Upload a new file"
                       title="Upload a new file"
                       className={cn("zg-round-btn", zgFocus)}
                     >
-                      <Plus size={16} />
+                      <Plus size={21} />
                     </Link>
                     <button
                       type="button"
@@ -2160,7 +2274,7 @@ export default function AIChat({
                       aria-expanded={pickerOpen}
                       className={cn("zg-chip", zgFocus)}
                     >
-                      <Paperclip size={13} aria-hidden="true" />
+                      <Paperclip size={17} aria-hidden="true" />
                       {attachedIds.length
                         ? `${attachedIds.length} attached`
                         : "Attach files"}
@@ -2171,19 +2285,19 @@ export default function AIChat({
                       aria-expanded={pickerOpen}
                       className={cn("zg-chip hidden sm:inline-flex", zgFocus)}
                     >
-                      <BookOpen size={13} aria-hidden="true" />
+                      <BookOpen size={17} aria-hidden="true" />
                       Use my resources
-                      <ChevronDown size={13} aria-hidden="true" />
+                      <ChevronDown size={16} aria-hidden="true" />
                     </button>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-3">
                     {input.length > 3000 && (
-                      <span className="text-[11px] tabular-nums text-muted-foreground">
+                      <span className="text-xs tabular-nums text-muted-foreground">
                         {input.length} / 4000
                       </span>
                     )}
                     <span className="zg-chip hidden md:inline-flex">
-                      <BookOpen size={13} aria-hidden="true" />
+                      <BookOpen size={17} aria-hidden="true" />
                       Study mode
                     </span>
                     <button
@@ -2191,20 +2305,20 @@ export default function AIChat({
                       disabled={loading || !input.trim()}
                       aria-label={loading ? "Zohra is thinking" : "Send message"}
                       className={cn(
-                        "zg-send grid size-8 place-items-center",
+                        "zg-send grid size-11 place-items-center",
                         zgFocus,
                       )}
                     >
                       {loading ? (
-                        <LoaderCircle size={16} className="animate-spin" />
+                        <LoaderCircle size={20} className="animate-spin" />
                       ) : (
-                        <ArrowUp size={16} strokeWidth={2.4} />
+                        <ArrowUp size={21} strokeWidth={2.4} />
                       )}
                     </button>
                   </div>
                 </div>
               </div>
-              <p className="mt-1.5 px-2 text-center text-[10.5px] leading-4 text-muted-foreground">
+              <p className="mt-2 px-2 text-center text-[12px] leading-5 text-muted-foreground">
                 <span className="hidden sm:inline">
                   Enter sends, Shift+Enter adds a line.{" "}
                 </span>
@@ -2218,11 +2332,11 @@ export default function AIChat({
           aria-hidden={panelHidden}
           inert={panelHidden}
           className={cn(
-            "zg-glass hidden shrink-0 overflow-hidden rounded-[18px] xl:block",
+            "zg-glass hidden shrink-0 overflow-hidden rounded-[24px] xl:block",
             "transition-[width,opacity] duration-300 ease-in-out motion-reduce:transition-none",
             panelHidden
               ? "pointer-events-none w-0 border-transparent opacity-0"
-              : "w-[290px] opacity-100",
+              : "w-[340px] opacity-100",
           )}
         >
           {toolsPanel}
@@ -2240,7 +2354,7 @@ export default function AIChat({
             aria-modal="true"
             aria-label="Saved conversations"
             onClick={(event) => event.stopPropagation()}
-            className="zg-glass-strong m-2 h-[calc(100%-1rem)] w-[min(86vw,290px)] overflow-hidden rounded-[20px]"
+            className="zg-glass-strong m-2 h-[calc(100%-1rem)] w-[min(88vw,330px)] overflow-hidden rounded-[28px]"
           >
             {sidebar}
           </div>
@@ -2258,7 +2372,7 @@ export default function AIChat({
             aria-modal="true"
             aria-label="Context and tools"
             onClick={(event) => event.stopPropagation()}
-            className="zg-glass-strong m-2 h-[calc(100%-1rem)] w-[min(88vw,320px)] overflow-hidden rounded-[20px]"
+            className="zg-glass-strong m-2 h-[calc(100%-1rem)] w-[min(90vw,360px)] overflow-hidden rounded-[28px]"
           >
             {toolsPanel}
           </div>
@@ -2278,12 +2392,12 @@ export default function AIChat({
             role="dialog"
             aria-modal="true"
             aria-labelledby="chat-dialog-title"
-            className="zg-glass-strong w-full max-w-[360px] rounded-2xl p-4 text-foreground"
+            className="zg-glass-strong w-full max-w-[420px] rounded-3xl p-6 text-foreground"
           >
             <div className="flex items-start justify-between gap-4">
               <h2
                 id="chat-dialog-title"
-                className="text-[16px] font-semibold leading-tight"
+                className="text-[22px] font-semibold leading-tight"
               >
                 {dialog.kind === "delete"
                   ? "Delete this conversation?"
@@ -2293,18 +2407,18 @@ export default function AIChat({
                 type="button"
                 aria-label="Close dialog"
                 onClick={dismissDialog}
-                className={cn("zg-icon-btn -mr-1 -mt-1 size-8", zgFocus)}
+                className={cn("zg-icon-btn -mr-2 -mt-1 size-10", zgFocus)}
               >
-                <X size={15} />
+                <X size={17} />
               </button>
             </div>
             {dialog.kind === "dirty" ? (
               <>
-                <p className="mt-1.5 text-[12.5px] leading-5 text-muted-foreground">
+                <p className="mt-2 text-[14px] leading-6 text-muted-foreground">
                   This chat isn&apos;t in your history yet. Save it before you
                   leave, or discard it.
                 </p>
-                <div className="mt-4 flex flex-wrap justify-end gap-1.5">
+                <div className="mt-6 flex flex-wrap justify-end gap-2">
                   <button
                     type="button"
                     onClick={dismissDialog}
@@ -2324,7 +2438,7 @@ export default function AIChat({
                     disabled={saving || messages.at(-1)?.role !== "assistant"}
                     onClick={() => void saveAndContinue()}
                     className={cn(
-                      "zg-btn-primary inline-flex h-8 items-center gap-2 px-3 text-[12.5px] font-semibold disabled:cursor-not-allowed disabled:opacity-50",
+                      "zg-btn-primary inline-flex h-10 items-center gap-2 px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50",
                       zgFocus,
                     )}
                   >
@@ -2332,18 +2446,18 @@ export default function AIChat({
                   </button>
                 </div>
                 {messages.at(-1)?.role !== "assistant" && (
-                  <p className="mt-2 text-right text-[11px] text-muted-foreground">
+                  <p className="mt-3 text-right text-xs text-muted-foreground">
                     Retry the current reply before saving.
                   </p>
                 )}
               </>
             ) : (
               <>
-                <p className="mt-1.5 text-[12.5px] leading-5 text-muted-foreground">
+                <p className="mt-2 text-[14px] leading-6 text-muted-foreground">
                   All of its messages will be removed from your saved chats.
                   This can&apos;t be undone.
                 </p>
-                <div className="mt-4 flex justify-end gap-1.5">
+                <div className="mt-6 flex justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => setDialog(null)}
@@ -2355,7 +2469,7 @@ export default function AIChat({
                     type="button"
                     onClick={() => void deleteConversation(dialog.id)}
                     className={cn(
-                      "inline-flex h-8 items-center rounded-full bg-red-600 px-3 text-[12.5px] font-semibold text-red-50 hover:bg-red-700",
+                      "inline-flex h-10 items-center rounded-full bg-red-600 px-4 text-sm font-semibold text-red-50 hover:bg-red-700",
                       zgFocus,
                     )}
                   >

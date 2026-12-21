@@ -6,6 +6,8 @@ export type ChatMessage = {
 };
 
 export const MAX_CHAT_MESSAGE_LENGTH = 4_000;
+/** Assistant messages can be longer than what a student types (a flashcard deck is about 5-10k). */
+export const MAX_ASSISTANT_MESSAGE_LENGTH = 30_000;
 export const MAX_CHAT_MESSAGES = 100;
 export const MAX_CHAT_CONTEXT_MESSAGES = 24;
 export const MAX_CHAT_TOTAL_LENGTH = 120_000;
@@ -32,7 +34,10 @@ export function parseChatMessages(value: unknown): ChatMessage[] | null {
       !message ||typeof message.content !== "string" ||
       !["user", "assistant"].includes(message.role) ||
       message.content.trim().length === 0 ||
-      message.content.length > MAX_CHAT_MESSAGE_LENGTH
+      message.content.length >
+        (message.role === "assistant"
+          ? MAX_ASSISTANT_MESSAGE_LENGTH
+          : MAX_CHAT_MESSAGE_LENGTH)
     ) {
       return null;
     }
