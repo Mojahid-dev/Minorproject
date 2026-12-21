@@ -430,28 +430,28 @@ function PanelCard({
 }) {
   const body = (
     <>
-      <span className="zg-tile size-10">
-        <Icon size={compact ? 19 : 22} aria-hidden="true" />
+      <span className="zg-tile size-8">
+        <Icon size={compact ? 16 : 18} aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[14.5px] font-semibold leading-tight text-foreground">
+        <span className="block text-[12.5px] font-semibold leading-tight text-foreground">
           {title}
         </span>
         {subtitle ? (
-          <span className="mt-1 block text-[12.5px] leading-snug text-muted-foreground">
+          <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">
             {subtitle}
           </span>
         ) : null}
       </span>
       <ChevronRight
-        size={17}
+        size={14}
         aria-hidden="true"
         className="shrink-0 text-muted-foreground"
       />
     </>
   );
   const cls = cn(
-    "zg-card flex w-full items-center gap-3 px-3.5 py-[14px] text-left",
+    "zg-card flex w-full items-center gap-2 px-2.5 py-2.5 text-left",
     zgFocus,
   );
   return href ? (
@@ -1233,7 +1233,7 @@ export default function AIChat({
                 onClick={() => void openConversation(item.id)}
                 aria-current={active ? "true" : undefined}
                 className={cn(
-                  "flex min-w-0 flex-1 items-center gap-3 py-2 pl-3 text-left text-[14px]",
+                  "flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-2 text-left text-[12px]",
                   active ? "font-medium text-foreground" : "text-foreground/85",
                   zgFocus,
                 )}
@@ -1311,16 +1311,16 @@ export default function AIChat({
 
   const sidebar = (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center gap-2.5 px-4 pb-1 pt-4">
+      <div className="flex items-center gap-2 px-2.5 pb-1 pt-2.5">
         <Image
           src="/Logo.svg"
           alt=""
-          width={22}
-          height={24}
+          width={18}
+          height={20}
           priority
-          className="size-6 shrink-0 object-contain"
+          className="size-5 shrink-0 object-contain"
         />
-        <p className="text-[16px] font-semibold tracking-[-0.02em] text-foreground">
+        <p className="text-[13px] font-semibold tracking-[-0.02em] text-foreground">
           Zohra AI
         </p>
         <span className="zg-badge">AI</span>
@@ -1328,23 +1328,23 @@ export default function AIChat({
           type="button"
           onClick={toggleSidebar}
           aria-label="Collapse sidebar"
-          className={cn("zg-icon-btn ml-auto size-9", zgFocus)}
+          className={cn("zg-icon-btn ml-auto size-7", zgFocus)}
         >
           <PanelLeft size={20} className="hidden lg:block" />
           <X size={19} className="lg:hidden" />
         </button>
       </div>
 
-      <div className="px-3.5 pt-3">
+      <div className="px-2 pt-2">
         <button
           type="button"
           onClick={requestNew}
           className={cn(
-            "zg-btn-primary flex h-11 w-full items-center gap-3 px-3.5 text-[14px] font-medium",
+            "zg-btn-primary flex h-8 w-full items-center gap-2 px-2 text-[11px] font-medium",
             zgFocus,
           )}
         >
-          <Plus size={20} aria-hidden="true" />
+          <Plus size={15} aria-hidden="true" />
           New chat
           <span className="zg-kbd ml-auto hidden sm:inline-flex">
             {shortcutKey} N
@@ -1352,13 +1352,13 @@ export default function AIChat({
         </button>
       </div>
 
-      <div className="px-3.5 pt-2.5">
+      <div className="px-2 pt-1.5">
         <label className="zg-search relative block">
           <span className="sr-only">Search conversations</span>
           <Search
-            size={19}
+            size={14}
             aria-hidden="true"
-            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
           />
           <input
             ref={searchRef}
@@ -1366,7 +1366,7 @@ export default function AIChat({
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search conversations..."
             className={cn(
-              "h-10 w-full bg-transparent pl-10 pr-14 text-[13.5px] text-foreground placeholder:text-muted-foreground",
+              "h-7 w-full bg-transparent pl-7 pr-11 text-[10.5px] text-foreground placeholder:text-muted-foreground",
               zgFocus,
               "rounded-[inherit]",
             )}
@@ -1379,11 +1379,11 @@ export default function AIChat({
 
       <nav
         aria-label="Conversations"
-        className="zg-scroll mt-4 flex-1 overflow-y-auto px-2.5 pb-2.5"
+          className="zg-scroll mt-2.5 flex-1 overflow-y-auto px-1.5 pb-1.5"
       >
         {pinnedItems.length > 0 && (
           <section className="mb-5">
-            <h2 className="px-3 pb-1.5 text-[15px] font-medium text-muted-foreground">
+            <h2 className="px-2 pb-1 text-[11px] font-medium text-muted-foreground">
               Pinned
             </h2>
             <ul>{pinnedItems.map(renderRow)}</ul>
@@ -1391,23 +1391,23 @@ export default function AIChat({
         )}
 
         <section>
-          <h2 className="px-3 pb-1.5 text-[15px] font-medium text-muted-foreground">
+          <h2 className="px-2 pb-1 text-[11px] font-medium text-muted-foreground">
             Recent
           </h2>
           <ul>
             {!conversationId && !needle && (
               <li>
                 <div className="zg-row zg-row-active">
-                  <span className="flex min-w-0 flex-1 items-center gap-3 py-2 pl-3 text-[14px] font-medium text-foreground">
+                  <span className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-2 text-[12px] font-medium text-foreground">
                     <MessageCircle
-                      size={17}
+                    size={14}
                       aria-hidden="true"
                       className="shrink-0 text-muted-foreground"
                     />
                     <span className="truncate">New Chat</span>
                   </span>
-                  <span className="mr-1 grid size-9 shrink-0 place-items-center text-muted-foreground">
-                    <MoreHorizontal size={17} aria-hidden="true" />
+                  <span className="mr-1 grid size-7 shrink-0 place-items-center text-muted-foreground">
+                    <MoreHorizontal size={14} aria-hidden="true" />
                   </span>
                 </div>
               </li>
@@ -1415,13 +1415,13 @@ export default function AIChat({
             {recentItems.map(renderRow)}
           </ul>
           {conversations.length === 0 && (
-            <p className="px-3 py-3 text-sm leading-6 text-muted-foreground">
+            <p className="px-2 py-2 text-[11px] leading-5 text-muted-foreground">
               Chats you save will be listed here.
             </p>
           )}
           {conversations.length > 0 &&
             pinnedItems.length + recentAll.length === 0 && (
-              <p className="px-3 py-3 text-sm leading-6 text-muted-foreground">
+              <p className="px-2 py-2 text-[11px] leading-5 text-muted-foreground">
                 No chats match &ldquo;{query}&rdquo;.
               </p>
             )}
@@ -1430,13 +1430,13 @@ export default function AIChat({
               type="button"
               onClick={() => setShowAll((all) => !all)}
               className={cn(
-                "mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-[14.5px] text-foreground/80 hover:text-foreground",
+                "mt-1 flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] text-foreground/80 hover:text-foreground",
                 zgFocus,
               )}
             >
               {showAll ? "Show less" : "Show more"}
               <ChevronDown
-                size={16}
+                size={13}
                 aria-hidden="true"
                 className={cn("transition", showAll && "rotate-180")}
               />
@@ -1464,16 +1464,16 @@ export default function AIChat({
         <Link
           href="/dashboard"
           aria-label="Back to dashboard"
-          className={cn("zg-icon-btn size-9 shrink-0", zgFocus)}
+          className={cn("zg-icon-btn size-7 shrink-0", zgFocus)}
         >
-          <LayoutDashboard size={18} />
+          <LayoutDashboard size={14} />
         </Link>
         <Link
           href="/settings"
           aria-label="Settings"
-          className={cn("zg-icon-btn size-9 shrink-0", zgFocus)}
+          className={cn("zg-icon-btn size-7 shrink-0", zgFocus)}
         >
-          <Settings size={19} />
+          <Settings size={14} />
         </Link>
       </div>
     </div>
@@ -1481,27 +1481,27 @@ export default function AIChat({
 
   const toolsPanel = (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center gap-3 px-6 pb-3 pt-6">
+      <div className="flex items-center gap-2 px-3 pb-2 pt-3">
         <Layers
-          size={24}
+          size={18}
           strokeWidth={1.7}
           aria-hidden="true"
           className="shrink-0 text-foreground"
         />
-        <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-foreground">
+        <h2 className="text-[13px] font-semibold tracking-[-0.01em] text-foreground">
           Context &amp; Tools
         </h2>
         <button
           type="button"
           onClick={() => setPanelOpen(false)}
           aria-label="Close context and tools"
-          className={cn("zg-icon-btn ml-auto size-9 xl:hidden", zgFocus)}
+          className={cn("zg-icon-btn ml-auto size-8 xl:hidden", zgFocus)}
         >
           <X size={18} />
         </button>
       </div>
 
-      <div role="tablist" aria-label="Context and tools" className="zg-tabs mx-6 flex">
+      <div role="tablist" aria-label="Context and tools" className="zg-tabs mx-3 flex">
         {(
           [
             ["context", "Context"],
@@ -1524,26 +1524,26 @@ export default function AIChat({
       <div
         role="tabpanel"
         aria-label={tab === "context" ? "Context" : "Tools"}
-        className="zg-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-5"
+        className="zg-scroll min-h-0 flex-1 overflow-y-auto px-2.5 pb-3 pt-3"
       >
         {tab === "context" ? (
           <>
-            <h3 className="px-1 text-[17px] font-semibold text-foreground">
+            <h3 className="px-1 text-[14px] font-semibold text-foreground">
               Your context
             </h3>
-            <p className="mt-1.5 px-1 text-[14px] leading-[1.45] text-muted-foreground">
+            <p className="mt-1 px-1 text-[11px] leading-[1.4] text-muted-foreground">
               Give Zohra AI relevant information to get more accurate and
               personalized help.
             </p>
-            <div className="mt-4 space-y-2.5">
+            <div className="mt-2.5 space-y-1.5">
               {contextLinks.map((item) => (
                 <PanelCard key={item.title} {...item} />
               ))}
             </div>
-            <h3 className="mt-7 px-1 text-[17px] font-semibold text-foreground">
+            <h3 className="mt-4 px-1 text-[14px] font-semibold text-foreground">
               Your resources
             </h3>
-            <div className="mt-3 space-y-2.5">
+            <div className="mt-2 space-y-1.5">
               {resourceLinks.map((item) => (
                 <PanelCard key={item.title} {...item} compact />
               ))}
@@ -1551,7 +1551,7 @@ export default function AIChat({
           </>
         ) : (
           <>
-            <div className="space-y-2.5">
+            <div className="space-y-1.5">
               {mainTools.map((tool) => (
                 <PanelCard
                   key={tool.title}
@@ -1562,10 +1562,10 @@ export default function AIChat({
                 />
               ))}
             </div>
-            <h3 className="mt-7 px-1 text-[16px] font-semibold text-foreground">
+            <h3 className="mt-4 px-1 text-[13px] font-semibold text-foreground">
               More Tools
             </h3>
-            <div className="mt-3 space-y-2.5">
+            <div className="mt-2 space-y-1.5">
               {moreTools.map((tool) => (
                 <PanelCard
                   key={tool.title}
@@ -1595,7 +1595,7 @@ export default function AIChat({
             "transition-[width,opacity] duration-300 ease-in-out motion-reduce:transition-none",
             sidebarHidden
               ? "pointer-events-none w-0 border-transparent opacity-0"
-              : "w-[300px] opacity-100",
+              : "w-[180px] opacity-100",
           )}
         >
           {sidebar}
@@ -2344,7 +2344,7 @@ export default function AIChat({
             "transition-[width,opacity] duration-300 ease-in-out motion-reduce:transition-none",
             panelHidden
               ? "pointer-events-none w-0 border-transparent opacity-0"
-              : "w-[340px] opacity-100",
+              : "w-[180px] opacity-100",
           )}
         >
           {toolsPanel}
@@ -2362,7 +2362,7 @@ export default function AIChat({
             aria-modal="true"
             aria-label="Saved conversations"
             onClick={(event) => event.stopPropagation()}
-            className="zg-glass-strong m-2 h-[calc(100%-1rem)] w-[min(88vw,330px)] overflow-hidden rounded-[28px]"
+            className="zg-glass-strong m-2 h-[calc(100%-1rem)] w-[min(88vw,185px)] overflow-hidden rounded-[20px]"
           >
             {sidebar}
           </div>
@@ -2380,7 +2380,7 @@ export default function AIChat({
             aria-modal="true"
             aria-label="Context and tools"
             onClick={(event) => event.stopPropagation()}
-            className="zg-glass-strong m-2 h-[calc(100%-1rem)] w-[min(90vw,360px)] overflow-hidden rounded-[28px]"
+            className="zg-glass-strong m-2 h-[calc(100%-1rem)] w-[min(90vw,190px)] overflow-hidden rounded-[20px]"
           >
             {toolsPanel}
           </div>
