@@ -2305,10 +2305,6 @@ export default function AIChat({
                         {input.length} / 4000
                       </span>
                     )}
-                    <span className="zg-chip hidden lg:inline-flex">
-                      <BookOpen size={17} aria-hidden="true" />
-                      Study mode
-                    </span>
                     <button
                       type="submit"
                       disabled={loading || !input.trim()}
