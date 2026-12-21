@@ -2267,8 +2267,8 @@ export default function AIChat({
                   disabled={loading}
                   className="block max-h-36 min-h-10 w-full resize-none overflow-y-auto bg-transparent px-3.5 pb-1 pt-3 text-[13px] leading-5 text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-60"
                 />
-                <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-3 pt-1.5">
-                  <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+                <div className="flex items-center justify-between gap-2 px-3 pb-3 pt-1.5">
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
                     <Link
                       href="/upload"
                       aria-label="Upload a new file"
@@ -2281,7 +2281,7 @@ export default function AIChat({
                       type="button"
                       onClick={() => setPickerOpen((open) => !open)}
                       aria-expanded={pickerOpen}
-                      className={cn("zg-chip", zgFocus)}
+                      className={cn("zg-chip hidden md:inline-flex", zgFocus)}
                     >
                       <Paperclip size={17} aria-hidden="true" />
                       {attachedIds.length
@@ -2292,7 +2292,10 @@ export default function AIChat({
                       type="button"
                       onClick={() => setPickerOpen((open) => !open)}
                       aria-expanded={pickerOpen}
-                      className={cn("zg-chip hidden sm:inline-flex", zgFocus)}
+                      className={cn(
+                        "zg-chip inline-flex gap-1.5 px-2.5 text-xs md:gap-2 md:px-4 md:text-[14.5px]",
+                        zgFocus,
+                      )}
                     >
                       <BookOpen size={17} aria-hidden="true" />
                       Use my resources
