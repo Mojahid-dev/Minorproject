@@ -35,6 +35,7 @@ model User {
   preferences   UserPreference?
   recognitionRequests RecognitionRequest[] @relation("RecognitionApplicant")
   aiConversations AIConversation[]
+  savedStudyPlans SavedStudyPlan[]
   rateLimits    RateLimit[]
   pushSubscriptions PushSubscription[]
   notificationLogs  NotificationLog[]
@@ -427,6 +428,23 @@ model RateLimit {
   @@unique([userId, bucket, windowStart])
   @@index([windowStart])
   @@map("rate_limit")
+}
+
+
+model SavedStudyPlan {
+  id              String   @id @default(cuid())
+  userId          String
+  sourceKey       String   @db.VarChar(100)
+  title           String   @db.VarChar(100)
+  planData        Json
+  completedTasks  String[] @default([])
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, sourceKey])
+  @@index([userId, updatedAt])
+  @@map("saved_study_plan")
 }
 
 enum AIMessageRole {
