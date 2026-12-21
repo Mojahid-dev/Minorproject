@@ -2281,7 +2281,7 @@ export default function AIChat({
                       type="button"
                       onClick={() => setPickerOpen((open) => !open)}
                       aria-expanded={pickerOpen}
-                      className={cn("zg-chip", zgFocus)}
+                      className={cn("zg-chip hidden md:inline-flex", zgFocus)}
                     >
                       <Paperclip size={17} aria-hidden="true" />
                       {attachedIds.length
@@ -2292,7 +2292,10 @@ export default function AIChat({
                       type="button"
                       onClick={() => setPickerOpen((open) => !open)}
                       aria-expanded={pickerOpen}
-                      className={cn("zg-chip hidden md:inline-flex", zgFocus)}
+                      className={cn(
+                        "zg-chip inline-flex gap-1.5 px-2.5 text-xs md:gap-2 md:px-4 md:text-[14.5px]",
+                        zgFocus,
+                      )}
                     >
                       <BookOpen size={17} aria-hidden="true" />
                       Use my resources
