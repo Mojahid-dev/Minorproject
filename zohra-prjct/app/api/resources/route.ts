@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { del } from "@vercel/blob";
 import { getFileExtension, validateResourceFile } from "@/lib/resource-validation";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
@@ -84,4 +85,44 @@ export async function POST(request: Request) {
   });
 
   return NextResponse.json({ resource }, { status: 201 });
+}
+
+const BLOB_DELETE_BATCH = 100;
+
+/**
+ * Deletes every file in the signed-in student's library: first from Vercel Blob, then the rows
+ * (and extracted text) from the database. Blobs go first on purpose: if storage fails nothing in
+ * the database is touched, so the student can simply retry and never ends up with orphaned files.
+ */
+export async function DELETE(request: Request) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const body = await request.json().catch(() => null);
+  if (!body || body.confirm !== true)
+    return NextResponse.json({ error: "Please confirm that you want to delete all files." }, { status: 400 });
+
+  const userId = session.user.id;
+  try {
+    const resources = await prisma.resource.findMany({ where: { userId }, select: { id: true, storageKey: true } });
+    if (resources.length === 0) return NextResponse.json({ success: true, deleted: 0 });
+
+    const blobToken = process.env.BLOB_READ_WRITE_TOKEN;
+    if (!blobToken) return NextResponse.json({ error: "Vercel Blob is not configured." }, { status: 503 });
+
+    const keys = resources.map((resource) => resource.storageKey);
+    for (let i = 0; i < keys.length; i += BLOB_DELETE_BATCH) {
+      await del(keys.slice(i, i + BLOB_DELETE_BATCH), { token: blobToken });
+    }
+
+    // Only rows we just cleared from storage are removed, so a file uploaded mid-delete survives.
+    const removed = await prisma.resource.deleteMany({ where: { userId, id: { in: resources.map((resource) => resource.id) } } });
+    return NextResponse.json({ success: true, deleted: removed.count });
+  } catch (error) {
+    console.error("Unable to delete all resources:", error);
+    return NextResponse.json(
+      { error: "Unable to finish deleting your files. Nothing was lost, please retry." },
+      { status: 500 },
+    );
+  }
 }
