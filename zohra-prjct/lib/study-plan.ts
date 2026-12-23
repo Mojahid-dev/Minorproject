@@ -345,3 +345,8 @@ export function dayNumbers(plan: StudyPlan): number[][] {
   let count = 0;
   return plan.weeks.map((week) => week.days.map((day) => (day.rest ? 0 : ++count)));
 }
+
+/** A day's tasks stay locked until that day arrives; past days stay open so you can catch up. */
+export function isDayLocked(date: string, today: string) {
+  return date > today;
+}

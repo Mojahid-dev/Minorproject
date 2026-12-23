@@ -287,7 +287,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <main className="workspace-shell min-h-dvh w-full min-w-0 overflow-x-clip bg-zinc-950 text-neutral-100 lg:h-dvh lg:overflow-hidden">
       <div className="flex min-h-dvh w-full min-w-0 flex-col border-zinc-800 bg-zinc-950 lg:h-full lg:flex-row lg:overflow-hidden lg:border lg:shadow-[0_25px_80px_rgba(0,0,0,0.4)]">
         <aside
-          className={`${collapsed ? "lg:w-[86px]" : "lg:w-[272px]"} hidden shrink-0 flex-col border-r border-zinc-800 bg-black px-4 py-5 transition-[width] duration-200 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-y-auto`}
+          className={`${collapsed ? "lg:w-[86px]" : "lg:w-[272px]"} hidden shrink-0 flex-col border-r border-zinc-800 bg-black px-4 py-5 transition-[width] duration-200 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-hidden`}
         >
           <div className="flex items-center justify-between px-2">
             <ZohraMark compact={collapsed} />
@@ -311,13 +311,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </button>
           )}
 
-          <div className="mt-9">
+          <div className="mt-6 flex min-h-0 flex-1 flex-col [@media(max-height:720px)]:mt-4">
             {!collapsed && (
-              <p className="px-3 pb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-400">
+              <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-400">
                 Workspace
               </p>
             )}
-            <nav aria-label="Workspace navigation" className="space-y-1.5">
+            <nav aria-label="Workspace navigation" className="sidebar-scroll -mx-1 min-h-0 flex-1 space-y-1 overflow-y-auto px-1 py-2">
               {navigation.map(
                 ({ label, href, icon: Icon, badge }) => {
                   const isActive = Boolean(
@@ -332,7 +332,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       : badge === "tasks"
                         ? activeTaskCount
                         : null;
-                  const className = `flex h-11 w-full items-center rounded-xl border px-3 text-sm font-medium transition ${isActive ? "relative isolate overflow-hidden border-white/15 bg-white/[0.09] text-white shadow-[0_8px_24px_rgba(0,0,0,0.24)]" : "border-transparent text-neutral-400 hover:bg-white/[0.06] hover:text-neutral-200"}`;
+                  const className = `flex h-10 w-full shrink-0 items-center rounded-xl border px-3 text-sm font-medium transition ${isActive ? "relative isolate overflow-hidden border-white/15 bg-white/[0.09] text-white shadow-[0_8px_24px_rgba(0,0,0,0.24)]" : "border-transparent text-neutral-400 hover:bg-white/[0.06] hover:text-neutral-200"}`;
                   const content = (
                     <>
                       <Icon size={19} strokeWidth={isActive ? 2.4 : 2} />
@@ -363,10 +363,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
 
-          <div className="mt-auto space-y-1.5">
+          <div className="shrink-0 space-y-1.5 pt-2">
             {!collapsed && (
               <section
-                className="mb-3 rounded-2xl border border-white/[0.07] bg-gradient-to-br from-[#191a1d] to-[#111214] p-3"
+                className="mb-2 rounded-2xl border border-white/[0.07] bg-gradient-to-br from-[#191a1d] to-[#111214] p-3"
                 aria-label="Today tasks"
               >
                 <div className="flex items-center justify-between">
@@ -387,7 +387,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <p className="mt-3 text-lg font-semibold tracking-tight text-white">
                   {remainingToday} task{remainingToday === 1 ? "" : "s"} due
                 </p>
-                <p className="mt-1 text-xs text-neutral-400">
+                <p className="mt-1 text-xs text-neutral-400 [@media(max-height:820px)]:hidden">
                   {todaysTasks.length === 0
                     ? "Nothing due today. Take a breather."
                     : remainingToday === 0
@@ -414,7 +414,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     {completedToday}/{todaysTasks.length}
                   </span>
                 </div>
-                <div className="mt-3 space-y-1.5">
+                <div className="mt-3 space-y-1.5 [@media(max-height:940px)]:hidden">
                   {todaysTasks.slice(0, 2).map((task) => (
                     <button
                       key={task.id}
@@ -459,7 +459,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </div>
                 <Link
                   href={`/tasks?date=${today}`}
-                  className="mt-2 flex h-9 items-center gap-2 rounded-xl bg-white/[0.08] px-2.5 text-xs font-medium text-neutral-200 transition hover:bg-white/[0.13]"
+                  className="mt-2 flex h-9 items-center gap-2 rounded-xl bg-white/[0.08] [@media(max-height:680px)]:hidden px-2.5 text-xs font-medium text-neutral-200 transition hover:bg-white/[0.13]"
                 >
                   <ListTodo size={15} /> View today&apos;s tasks{" "}
                   <ArrowRight size={15} className="ml-auto" />

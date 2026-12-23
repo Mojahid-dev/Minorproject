@@ -13,6 +13,7 @@ import {
   CheckCheck,
   Copy,
   Loader2,
+  Lock,
   Moon,
   Pencil,
   RotateCw,
@@ -25,6 +26,7 @@ import {
   dayNumbers,
   formatDate,
   formatMinutes,
+  isDayLocked,
   planToText,
   taskKey,
   type StudyPlan,
@@ -373,6 +375,7 @@ function PlanBody({ detail, api }: { detail: SavedPlanDetail; api: Api }) {
                 const finished = keys.filter((key) => completed.has(key)).length;
                 const complete = finished === keys.length;
                 const isToday = day.date === today;
+                const locked = isDayLocked(day.date, today);
                 const behind = day.date < today && !complete;
                 const minutes = day.tasks.reduce((sum, task) => sum + task.minutes, 0);
                 const id = `day-${activeWeek}-${d}`;
@@ -382,6 +385,7 @@ function PlanBody({ detail, api }: { detail: SavedPlanDetail; api: Api }) {
                     id={id}
                     className="gl-panel gl-day p-4 sm:p-5"
                     data-today={isToday}
+                    data-locked={locked}
                     data-complete={complete}
                     data-flash={flash === id}
                   >
@@ -394,6 +398,11 @@ function PlanBody({ detail, api }: { detail: SavedPlanDetail; api: Api }) {
                         <p className="gl-soft flex flex-wrap items-center gap-1.5 text-[12.5px] font-semibold">
                           Day {numbers[activeWeek][d]}
                           {isToday && <span className="gl-silver rounded-full px-2 py-0.5 text-[10.5px] font-bold tracking-wide">TODAY</span>}
+                          {locked && (
+                            <span className="gl-chip !gap-1 !px-2 !py-0.5 !text-[10.5px] font-bold tracking-wide">
+                              <Lock size={10} aria-hidden="true" /> OPENS {formatDate(day.date, short).toUpperCase()}
+                            </span>
+                          )}
                           {behind && <span className="rounded-full border border-(--gl-warn)/50 px-2 py-0.5 text-[10.5px] font-bold tracking-wide text-(--gl-warn)">CATCH UP</span>}
                         </p>
                         <h3 className="mt-0.5 text-[16.5px] font-bold leading-snug tracking-tight text-balance">{day.focus}</h3>
@@ -414,11 +423,14 @@ function PlanBody({ detail, api }: { detail: SavedPlanDetail; api: Api }) {
                               type="button"
                               role="checkbox"
                               aria-checked={on}
-                              onClick={() => api.toggleTasks([key], !on)}
+                              aria-disabled={locked}
+                              data-locked={locked}
+                              title={locked ? `Unlocks on ${formatDate(day.date)}` : undefined}
+                              onClick={locked ? undefined : () => api.toggleTasks([key], !on)}
                               className="gl-task gl-focus"
                             >
                               <span className="gl-check" aria-hidden="true">
-                                <Check size={13} strokeWidth={3} />
+                                {locked ? <Lock size={11} strokeWidth={2.5} /> : <Check size={13} strokeWidth={3} />}
                               </span>
                               <span className="gl-task-title min-w-0 flex-1 text-[14px] leading-snug">{task.title}</span>
                               <span className="flex shrink-0 items-center gap-2">
@@ -436,11 +448,16 @@ function PlanBody({ detail, api }: { detail: SavedPlanDetail; api: Api }) {
                     <button
                       type="button"
                       onClick={() => api.toggleTasks(keys, !complete)}
+                      disabled={locked}
                       className="gl-btn gl-focus mt-3 w-full"
                       data-size="sm"
                     >
-                      <CheckCheck size={15} aria-hidden="true" />
-                      {complete ? "Mark day as not done" : "Mark whole day done"}
+                      {locked ? <Lock size={14} aria-hidden="true" /> : <CheckCheck size={15} aria-hidden="true" />}
+                      {locked
+                        ? `Unlocks ${formatDate(day.date, short)}`
+                        : complete
+                          ? "Mark day as not done"
+                          : "Mark whole day done"}
                     </button>
                   </article>
                 );
