@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { Bookmark, BookmarkCheck, CalendarPlus, Check, Copy, Loader2, Moon } from "lucide-react";
+import { Bookmark, BookmarkCheck, CalendarPlus, Check, Copy, Loader2, Lock, Moon } from "lucide-react";
 import { toast } from "sonner";
 
 import { useJson } from "@/hooks/use-json";
@@ -10,6 +10,7 @@ import { useJson } from "@/hooks/use-json";
 import {
   formatDate,
   formatMinutes,
+  isDayLocked,
   planFingerprint,
   planToText,
   planTotals,
@@ -107,8 +108,16 @@ function PlanBody({ plan }: { plan: StudyPlan }) {
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const syncChain = useRef<Promise<unknown>>(Promise.resolve());
   const saved = savedOverride !== undefined ? savedOverride : status.data;
-  const done = saved && !touched && savedOverride === undefined ? new Set(saved.completed) : localDone;
+  const rawDone = saved && !touched && savedOverride === undefined ? new Set(saved.completed) : localDone;
   const [today] = useState(localToday);
+  // Tasks on days that have not arrived yet are locked, so they never count toward progress.
+  const lockedKeys = new Set<string>();
+  plan.weeks.forEach((wk, w) =>
+    wk.days.forEach((day, d) => {
+      if (isDayLocked(day.date, today)) day.tasks.forEach((_, t) => lockedKeys.add(`${w}.${d}.${t}`));
+    }),
+  );
+  const done = new Set([...rawDone].filter((id) => !lockedKeys.has(id)));
   const [weekIndex, setWeekIndex] = useState(() => {
     const current = plan.weeks.findIndex(
       (wk) => wk.days[0].date <= today && today <= wk.days[wk.days.length - 1].date,
@@ -122,6 +131,7 @@ function PlanBody({ plan }: { plan: StudyPlan }) {
   const [copied, setCopied] = useState(false);
 
   function toggle(id: string) {
+    if (lockedKeys.has(id)) return;
     const next = new Set(done);
     if (next.has(id)) next.delete(id);
     else next.add(id);
@@ -454,11 +464,12 @@ function PlanBody({ plan }: { plan: StudyPlan }) {
             const finished = day.tasks.filter((_, t) => done.has(`${w}.${d}.${t}`)).length;
             const complete = finished === day.tasks.length;
             const isToday = today === day.date;
+            const locked = isDayLocked(day.date, today);
             const minutes = day.tasks.reduce((sum, task) => sum + task.minutes, 0);
             const weekday = formatDate(day.date, { weekday: "short", timeZone: "UTC" });
             const dayOfMonth = formatDate(day.date, { day: "numeric", timeZone: "UTC" });
             return (
-              <article key={day.date} className="sp-day" data-today={isToday} data-complete={complete}>
+              <article key={day.date} className="sp-day" data-today={isToday} data-complete={complete} data-locked={locked}>
                 <header>
                   <div className="sp-date" aria-hidden="true">
                     <span>{weekday}</span>
@@ -468,6 +479,11 @@ function PlanBody({ plan }: { plan: StudyPlan }) {
                     <p className="sp-day-label">
                       Day {dayNumbers[w][d]}
                       {isToday && <em>Today</em>}
+                      {locked && (
+                        <em className="sp-lock-chip">
+                          <Lock size={10} aria-hidden="true" /> Opens {formatDate(day.date, { month: "short", day: "numeric", timeZone: "UTC" })}
+                        </em>
+                      )}
                     </p>
                     <h4>{day.focus}</h4>
                     <p className="sp-day-meta">
@@ -484,6 +500,8 @@ function PlanBody({ plan }: { plan: StudyPlan }) {
                       key={t}
                       task={task}
                       checked={done.has(`${w}.${d}.${t}`)}
+                      locked={locked}
+                      unlockDate={day.date}
                       onToggle={() => toggle(`${w}.${d}.${t}`)}
                     />
                   ))}
@@ -515,10 +533,14 @@ function PlanBody({ plan }: { plan: StudyPlan }) {
 function TaskRow({
   task,
   checked,
+  locked,
+  unlockDate,
   onToggle,
 }: {
   task: PlanTask;
   checked: boolean;
+  locked: boolean;
+  unlockDate: string;
   onToggle: () => void;
 }) {
   const kind = KINDS[task.kind];
@@ -528,12 +550,15 @@ function TaskRow({
         type="button"
         role="checkbox"
         aria-checked={checked}
-        onClick={onToggle}
+        aria-disabled={locked}
+        title={locked ? `Unlocks on ${formatDate(unlockDate)}` : undefined}
+        onClick={locked ? undefined : onToggle}
         className={cn("sp-task", focusRing)}
         data-checked={checked}
+        data-locked={locked}
       >
         <span className="sp-check" aria-hidden="true">
-          <Check size={13} strokeWidth={3} />
+          {locked ? <Lock size={11} strokeWidth={2.5} /> : <Check size={13} strokeWidth={3} />}
         </span>
         <span className="sp-task-title">{task.title}</span>
         <span className="sp-task-meta">

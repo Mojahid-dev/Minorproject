@@ -59,12 +59,21 @@ export function asStringArray(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }
 
-/** Keeps only ids that point at a real task in this plan, once each. */
-export function validCompleted(plan: StudyPlan, ids: unknown): string[] {
+/**
+ * The latest calendar date it can be anywhere on Earth right now (UTC+14), so a student's
+ * own "today" is never rejected, while days that have not started anywhere stay locked.
+ */
+export function latestPossibleToday(now = new Date()) {
+  return new Date(now.getTime() + 14 * 3_600_000).toISOString().slice(0, 10);
+}
+
+/** Keeps only ids that point at a real, unlocked task in this plan, once each. */
+export function validCompleted(plan: StudyPlan, ids: unknown, now = new Date()): string[] {
+  const limit = latestPossibleToday(now);
   const valid = new Set<string>();
   plan.weeks.forEach((week, w) =>
     week.days.forEach((day, d) => {
-      if (!day.rest) day.tasks.forEach((_, t) => valid.add(taskKey(w, d, t)));
+      if (!day.rest && day.date <= limit) day.tasks.forEach((_, t) => valid.add(taskKey(w, d, t)));
     }),
   );
   const seen = new Set<string>();
