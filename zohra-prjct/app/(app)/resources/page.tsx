@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, CircleAlert, FolderTree, SearchX, UploadCloud, PartyPopper } from "lucide-react";
+import { ArrowRight, CircleAlert, FolderTree, SearchX, UploadCloud, PartyPopper, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useClock } from "@/hooks/use-clock";
 import { plural } from "@/lib/dashboard-utils";
@@ -28,7 +28,8 @@ import {
   secondaryButton,
 } from "@/components/dashboard/shared";
 import { CourseBrowser } from "@/components/resources/course-browser";
-import { ConfirmDeleteDialog, OrganizerDialog, type Location } from "@/components/resources/dialogs";
+import { notifyTasksChanged } from "@/lib/task-utils";
+import { ConfirmDeleteDialog, DeleteAllDialog, OrganizerDialog, type Location } from "@/components/resources/dialogs";
 import { ResourceList, type RowContext, type ViewMode } from "@/components/resources/resource-row";
 import { Toolbar } from "@/components/resources/toolbar";
 import { NEUTRAL_TONE, buildToneMap } from "@/lib/subject-colors";
@@ -86,6 +87,9 @@ function ResourcesContent() {
   const [deleting, setDeleting] = useState<Resource | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmAll, setConfirmAll] = useState(false);
+  const [deletingAll, setDeletingAll] = useState(false);
+  const [deleteAllError, setDeleteAllError] = useState("");
 
   useEffect(() => {
     let frame = 0;
@@ -237,6 +241,30 @@ function ResourcesContent() {
     }
   }
 
+  async function removeAll() {
+    setDeletingAll(true);
+    setDeleteAllError("");
+    try {
+      const response = await fetch("/api/resources", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirm: true }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "Could not delete your files.");
+      setResources([]);
+      setConfirmAll(false);
+      setQuery("");
+      setFilter("all");
+      notifyTasksChanged(); // refreshes the sidebar's file count
+      toast.success("All files deleted");
+    } catch (error) {
+      setDeleteAllError(error instanceof Error ? error.message : "Could not delete your files.");
+    } finally {
+      setDeletingAll(false);
+    }
+  }
+
   const toneMap = useMemo(() => buildToneMap(years), [years]);
 
   const ctx: RowContext = {
@@ -338,7 +366,22 @@ function ResourcesContent() {
             {loading ? <Skeleton className="h-4 w-56 rounded-md" aria-hidden="true" /> : summary}
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {!loading && resources.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setDeleteAllError("");
+                setConfirmAll(true);
+              }}
+              className={cn(
+                secondaryButton,
+                "flex-1 text-red-700 hover:bg-red-500/10 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 sm:flex-none",
+              )}
+            >
+              <Trash2 size={17} aria-hidden="true" /> Delete all
+            </button>
+          )}
           <Link href="/resources/courses" className={cn(secondaryButton, "flex-1 sm:flex-none")}>
             <FolderTree size={17} aria-hidden="true" /> Manage courses
           </Link>
@@ -488,6 +531,16 @@ function ResourcesContent() {
           error={organizeError}
           onClose={() => setOrganizing(null)}
           onSave={(location) => void assign(organizing, location)}
+        />
+      )}
+      {confirmAll && (
+        <DeleteAllDialog
+          count={resources.length}
+          size={formatSize(totalBytes)}
+          busy={deletingAll}
+          error={deleteAllError}
+          onCancel={() => setConfirmAll(false)}
+          onConfirm={() => void removeAll()}
         />
       )}
       {deleting && (

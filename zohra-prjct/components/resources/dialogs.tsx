@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Loader2, X } from "lucide-react";
+import { Loader2, Trash2, X } from "lucide-react";
 import type { Resource, StudyYear } from "@/lib/resources-view";
 import { cn } from "@/lib/utils";
 import { focusRing, primaryButton, secondaryButton } from "@/components/dashboard/shared";
@@ -244,6 +244,59 @@ export function ConfirmDeleteDialog({
         >
           {busy && <Loader2 size={16} aria-hidden="true" className="motion-safe:animate-spin" />}
           {busy ? "Deleting…" : "Delete file"}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+export function DeleteAllDialog({
+  count,
+  size,
+  busy,
+  error,
+  onCancel,
+  onConfirm,
+}: {
+  count: number;
+  size: string;
+  busy: boolean;
+  error: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <Modal labelledBy="delete-all-title" onClose={busy ? () => undefined : onCancel} className="max-w-md">
+      <span aria-hidden="true" className="mb-4 grid size-11 place-items-center rounded-2xl bg-red-500/15 text-red-600 dark:text-red-400">
+        <Trash2 size={20} />
+      </span>
+      <h2 id="delete-all-title" className="text-lg font-semibold tracking-tight">
+        Delete all {count} {count === 1 ? "file" : "files"}?
+      </h2>
+      <p className="mt-2 text-sm leading-6 text-muted-foreground">
+        Every file in your library ({size}) will be permanently removed from storage and from your account,
+        along with its extracted text. Your course folders stay. This can&apos;t be undone.
+      </p>
+      {error && (
+        <p role="alert" className="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">
+          {error}
+        </p>
+      )}
+      <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <button type="button" onClick={onCancel} disabled={busy} className={cn(secondaryButton, "disabled:opacity-50")}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={onConfirm}
+          disabled={busy}
+          className={cn(
+            "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-semibold text-red-50 motion-safe:transition-colors hover:bg-red-500 disabled:opacity-60",
+            focusRing,
+          )}
+        >
+          {busy && <Loader2 size={16} aria-hidden="true" className="motion-safe:animate-spin" />}
+          {busy ? "Deleting everything…" : "Delete all files"}
         </button>
       </div>
     </Modal>
