@@ -1,12 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRef, useState } from "react";
 import { Bookmark, BookmarkCheck, CalendarPlus, Check, Copy, Loader2, Moon } from "lucide-react";
+import { toast } from "sonner";
+
+import { useJson } from "@/hooks/use-json";
 
 import {
   formatDate,
   formatMinutes,
+  planFingerprint,
   planToText,
   planTotals,
   type PlanTask,
@@ -14,7 +18,6 @@ import {
   type TaskKind,
 } from "@/lib/study-plan";
 import { cn } from "@/lib/utils";
-
 
 const focusRing =
   "outline-none focus-visible:ring-2 focus-visible:ring-[var(--fc-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent";
@@ -25,13 +28,6 @@ const KINDS: Record<TaskKind, { label: string; tone: "easy" | "hard" | "good" | 
   revise: { label: "Revise", tone: "good" },
   test: { label: "Test", tone: "again" },
 };
-
-function hashOf(plan: StudyPlan) {
-  const text = JSON.stringify(plan);
-  let hash = 5381;
-  for (let i = 0; i < text.length; i++) hash = ((hash << 5) + hash + text.charCodeAt(i)) | 0;
-  return (hash >>> 0).toString(36);
-}
 
 function localToday() {
   const now = new Date();
@@ -55,68 +51,63 @@ function writeStore(key: string, value: unknown) {
   }
 }
 
-function ProgressSegments({ value, done, total }: { value: number; done: number; total: number }) {
-  const count = Math.min(Math.max(total, 1), 54);
+function Ring({ value }: { value: number }) {
+  const radius = 30;
+  const circumference = 2 * Math.PI * radius;
   return (
-    <div className="sp-progress-block" role="group" aria-label={`${done} of ${total} tasks completed`}>
-      <div className="sp-progress-label"><strong>{Math.round(value * 100)}%</strong><span>{done} / {total} tasks</span></div>
-      <div className="sp-progress-segments" aria-hidden="true">
-        {Array.from({ length: count }, (_, index) => <i key={index} data-done={index < done} />)}
-      </div>
-      <span className="sp-progress-caption">Study progress</span>
+    <div className="sp-ring" role="img" aria-label={`${Math.round(value * 100)} percent done`}>
+      <svg viewBox="0 0 72 72" width="76" height="76" aria-hidden="true">
+        <circle cx="36" cy="36" r={radius} fill="none" stroke="var(--fc-track)" strokeWidth="6" />
+        <circle
+          cx="36"
+          cy="36"
+          r={radius}
+          fill="none"
+          stroke="var(--fc-fill)"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={circumference * (1 - value)}
+          transform="rotate(-90 36 36)"
+          style={{ transition: "stroke-dashoffset 520ms cubic-bezier(0.22, 1, 0.36, 1)" }}
+        />
+      </svg>
+      <span>{Math.round(value * 100)}%</span>
     </div>
   );
 }
 
 type AddState = "idle" | "loading" | "done" | "error";
+type SavedRef = { id: string; completed: string[] } | null;
+type SaveState = "idle" | "saving";
 
-/** Re-mounts when the plan changes, so progress always belongs to the plan on screen. */
-export function StudyPlanView({
-  plan,
-  savedPlanId,
-  initialDone,
-}: {
-  plan: StudyPlan;
-  savedPlanId?: string;
-  initialDone?: string[];
-}) {
-  return <PlanBody key={`${savedPlanId ?? hashOf(plan)}:${hashOf(plan)}`} plan={plan} savedPlanId={savedPlanId} initialDone={initialDone} />;
+/** Is this exact plan already in the student's saved plans? Module-level so the request is stable. */
+function selectSaved(payload: unknown): SavedRef {
+  const saved = (payload as { saved?: SavedRef } | null)?.saved;
+  return saved ?? null;
 }
 
-function PlanBody({
-  plan,
-  savedPlanId,
-  initialDone,
-}: {
-  plan: StudyPlan;
-  savedPlanId?: string;
-  initialDone?: string[];
-}) {
-  const key = hashOf(plan);
-  const savedId = savedPlanId ?? key;
-  const [dbId, setDbId] = useState<string | null>(savedPlanId ?? null);
-  const [isSaved, setIsSaved] = useState(Boolean(savedPlanId));
-  const [saveBusy, setSaveBusy] = useState(false);
-  const [saveError, setSaveError] = useState("");
+/** Re-mounts when the plan changes, so progress always belongs to the plan on screen. */
+export function StudyPlanView({ plan }: { plan: StudyPlan }) {
+  return <PlanBody key={planFingerprint(plan)} plan={plan} />;
+}
 
-  useEffect(() => {
-    if (savedPlanId) return;
-    let active = true;
-    fetch("/api/saved-study-plans", { cache: "no-store" })
-      .then((response) => response.ok ? response.json() : null)
-      .then((data) => {
-        const match = data?.plans?.find((item: { sourceKey?: string; id?: string }) => item.sourceKey === savedId);
-        if (active && match?.id) { setDbId(match.id); setIsSaved(true); }
-      })
-      .catch(() => {});
-    return () => { active = false; };
-  }, [savedId, savedPlanId]);
+function PlanBody({ plan }: { plan: StudyPlan }) {
+  const key = planFingerprint(plan);
   const totals = planTotals(plan);
   // This view only ever renders in the browser (never in server HTML), so reading
   // localStorage in the initial state is safe and avoids an extra render.
-  const [done, setDone] = useState<Set<string>>(
-    () => new Set(initialDone ?? readStore<string[]>(`zohra-plan:${key}`, [])),
+  const [localDone, setLocalDone] = useState<Set<string>>(
+    () => new Set(readStore<string[]>(`zohra-plan:${key}`, [])),
   );
+  // Once saved, the saved copy is the source of truth until the student ticks something here.
+  const [touched, setTouched] = useState(false);
+  const status = useJson<SavedRef>(`/api/study-plans?fp=${key}`, selectSaved, null);
+  const [savedOverride, setSavedOverride] = useState<SavedRef | undefined>(undefined);
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  const syncChain = useRef<Promise<unknown>>(Promise.resolve());
+  const saved = savedOverride !== undefined ? savedOverride : status.data;
+  const done = saved && !touched && savedOverride === undefined ? new Set(saved.completed) : localDone;
   const [today] = useState(localToday);
   const [weekIndex, setWeekIndex] = useState(() => {
     const current = plan.weeks.findIndex(
@@ -134,16 +125,68 @@ function PlanBody({
     const next = new Set(done);
     if (next.has(id)) next.delete(id);
     else next.add(id);
-    setDone(next);
+    setLocalDone(next);
+    setTouched(true);
     writeStore(`zohra-plan:${key}`, [...next]);
-    if (dbId) {
-      void fetch(`/api/saved-study-plans/${dbId}`, {
-        method: "PATCH",
+    if (saved) {
+      const planId = saved.id;
+      const completed = [...next];
+      // Saved plans keep their ticks too, sent in order so quick taps never overwrite each other.
+      syncChain.current = syncChain.current.then(() =>
+        fetch(`/api/study-plans/${planId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ completed }),
+          keepalive: true,
+        }).catch(() => null),
+      );
+    }
+  }
+
+  async function savePlan() {
+    if (saveState === "saving" || status.isLoading) return;
+    setSaveState("saving");
+    try {
+      const response = await fetch("/api/study-plans", {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ completedTasks: [...next] }),
-      }).then((response) => {
-        if (!response.ok) setSaveError("Progress could not sync. Please try again.");
-      }).catch(() => setSaveError("Progress could not sync. Please try again."));
+        body: JSON.stringify({
+          plan,
+          fingerprint: key,
+          completed: [...done],
+          addedToTasks: addState === "done",
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.saved) throw new Error(data.error ?? "Could not save the plan.");
+      setSavedOverride({ id: data.saved.id, completed: [...done] });
+      setTouched(true);
+      toast.success("Plan saved", {
+        description: "Find it any time under Saved plans.",
+        action: {
+          label: "View",
+          onClick: () => window.location.assign(`/study-plans/${data.saved.id}`),
+        },
+      });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not save the plan.");
+    } finally {
+      setSaveState("idle");
+    }
+  }
+
+  async function unsavePlan() {
+    if (!saved || saveState === "saving") return;
+    setSaveState("saving");
+    try {
+      const response = await fetch(`/api/study-plans/${saved.id}`, { method: "DELETE" });
+      if (!response.ok && response.status !== 404) throw new Error("Could not remove the plan.");
+      setSavedOverride(null);
+      toast("Removed from saved plans", { action: { label: "Undo", onClick: () => void savePlan() } });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not remove the plan.");
+    } finally {
+      setSaveState("idle");
     }
   }
 
@@ -181,27 +224,6 @@ function PlanBody({
       }
     }
 
-  async function handleSavePlan() {
-    if (saveBusy) return;
-    setSaveBusy(true);
-    setSaveError("");
-    try {
-      const response = await fetch("/api/saved-study-plans", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sourceKey: key, plan, completedTasks: [...done] }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Unable to save this plan.");
-      setDbId(data.plan.id);
-      setIsSaved(true);
-    } catch (error) {
-      setSaveError(error instanceof Error ? error.message : "Unable to save this plan.");
-    } finally {
-      setSaveBusy(false);
-    }
-  }
-
   async function addToTasks() {
     if (addState === "loading" || addState === "done") return;
     setAddState("loading");
@@ -231,6 +253,12 @@ function PlanBody({
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error ?? "Could not add the tasks.");
       writeStore(`zohra-plan-added:${key}`, true);
+      if (saved)
+        void fetch(`/api/study-plans/${saved.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ addedToTasks: true }),
+        }).catch(() => null);
       setAddMessage(`${data.count} tasks added`);
       setAddState("done");
     } catch (error) {
@@ -261,10 +289,7 @@ function PlanBody({
       <section className="sp-hero" aria-label="Plan overview">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <span className="fc-tag">Study plan</span>
-              <Link href="/study-plans" className="sp-saved-link">Saved plans</Link>
-            </div>
+            <span className="fc-tag">Study plan</span>
             <h3 className="sp-title">{plan.title}</h3>
             {plan.summary && <p className="sp-summary">{plan.summary}</p>}
             <div className="mt-3 flex flex-wrap gap-1.5">
@@ -275,17 +300,8 @@ function PlanBody({
               ))}
             </div>
           </div>
-          <div className="flex shrink-0 flex-col items-end gap-2">
-            <Link href="/study-plans" className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">Saved plans</Link>
-            <button type="button" onClick={handleSavePlan} disabled={saveBusy} className="sp-save-button" data-saved={isSaved} aria-pressed={isSaved}>
-              {isSaved ? <BookmarkCheck size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}
-              {saveBusy ? "Saving…" : isSaved ? "Saved" : "Save plan"}
-            </button>
-            <ProgressSegments value={progress} done={doneCount} total={totals.taskCount} />
-          </div>
+          <Ring value={progress} />
         </div>
-
-        {saveError && <p className="text-xs text-destructive" role="status">{saveError}</p>}
 
         <div className="sp-stats">
           <div>
@@ -317,6 +333,29 @@ function PlanBody({
         )}
 
         <div className="mt-4 flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={saved ? unsavePlan : savePlan}
+            disabled={saveState === "saving" || status.isLoading}
+            aria-pressed={Boolean(saved)}
+            className={cn("fc-action", focusRing)}
+            data-quiet={saved ? undefined : "true"}
+            data-done={Boolean(saved)}
+          >
+            {saveState === "saving" ? (
+              <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+            ) : saved ? (
+              <BookmarkCheck size={16} aria-hidden="true" />
+            ) : (
+              <Bookmark size={16} aria-hidden="true" />
+            )}
+            {saved ? "Saved" : saveState === "saving" ? "Saving…" : "Save plan"}
+          </button>
+          {saved && (
+            <Link href={`/study-plans/${saved.id}`} data-quiet="true" className={cn("fc-action", focusRing)}>
+              Open saved plan
+            </Link>
+          )}
           <button
             type="button"
             onClick={addToTasks}

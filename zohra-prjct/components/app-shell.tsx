@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ArrowRight,
   BadgeCheck,
+  BookMarked,
   CalendarDays,
   ChevronDown,
   CircleHelp,
@@ -49,6 +50,7 @@ const navigation = [
   { label: "Upload", href: "/upload", icon: Upload },
   { label: "Tasks", href: "/tasks", icon: LayoutGrid, badge: "tasks" },
   { label: "Calendar", href: "/calendar", icon: CalendarDays },
+  { label: "Study plans", href: "/study-plans", icon: BookMarked },
   { label: "Zohra AI", href: "/zohra-ai", icon: MessageCircle },
 ];
 
@@ -600,6 +602,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 >
                   <MessageCircle size={18} /> Zohra AI
                 </Link>
+                <Link
+                  role="menuitem"
+                  href="/study-plans"
+                  onClick={() => setMobileMoreOpen(false)}
+                  aria-current={pathname.startsWith("/study-plans") ? "page" : undefined}
+                  className={`mb-2 flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium ${pathname.startsWith("/study-plans") ? "bg-violet-200/10 text-violet-100" : "text-neutral-300 hover:bg-white/[0.07] hover:text-white"}`}
+                >
+                  <BookMarked size={18} /> Study plans
+                </Link>
                 <section
                   aria-label="Today tasks"
                   className="mb-2 rounded-xl border border-white/[0.07] bg-black/25 p-3"
@@ -778,7 +789,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-haspopup="menu"
                 aria-expanded={mobileMoreOpen}
                 onClick={() => setMobileMoreOpen((open) => !open)}
-                className={`group flex min-h-[58px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl text-[10px] font-semibold transition-colors ${mobileMoreOpen || pathname.startsWith("/resources") || pathname.startsWith("/profile") || pathname.startsWith("/settings") ? "text-white" : "text-neutral-500 hover:text-neutral-200"}`}
+                className={`group flex min-h-[58px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl text-[10px] font-semibold transition-colors ${mobileMoreOpen || pathname.startsWith("/resources") || pathname.startsWith("/study-plans") || pathname.startsWith("/profile") || pathname.startsWith("/settings") ? "text-white" : "text-neutral-500 hover:text-neutral-200"}`}
               >
                 <span
                   className={`grid size-9 place-items-center rounded-[14px] transition-all duration-300 motion-reduce:transition-none ${mobileMoreOpen ? "-translate-y-0.5 rotate-90 bg-white/[0.12]" : "group-hover:bg-white/[0.05]"}`}
