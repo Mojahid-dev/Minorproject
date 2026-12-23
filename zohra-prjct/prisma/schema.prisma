@@ -35,11 +35,11 @@ model User {
   preferences   UserPreference?
   recognitionRequests RecognitionRequest[] @relation("RecognitionApplicant")
   aiConversations AIConversation[]
-  savedStudyPlans SavedStudyPlan[]
   rateLimits    RateLimit[]
   pushSubscriptions PushSubscription[]
   notificationLogs  NotificationLog[]
   notifications     Notification[]
+  savedStudyPlans   SavedStudyPlan[]
 
   @@unique([email])
   @@map("user")
@@ -430,23 +430,6 @@ model RateLimit {
   @@map("rate_limit")
 }
 
-
-model SavedStudyPlan {
-  id              String   @id @default(cuid())
-  userId          String
-  sourceKey       String   @db.VarChar(100)
-  title           String   @db.VarChar(100)
-  planData        Json
-  completedTasks  String[] @default([])
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, sourceKey])
-  @@index([userId, updatedAt])
-  @@map("saved_study_plan")
-}
-
 enum AIMessageRole {
   USER
   ASSISTANT
@@ -529,3 +512,24 @@ model Verification {
 // model SubjectRenaming {
   
 // }
+
+
+/// A study plan the student chose to keep from Zohra AI. The plan itself is stored as the
+/// same JSON the chat renders; `completed` holds the ticked tasks as "<week>.<day>.<task>" ids.
+model SavedStudyPlan {
+  id             String    @id @default(cuid())
+  userId         String
+  /// Hash of the plan as the chat showed it, so saving the same plan twice is a no-op.
+  fingerprint    String    @db.VarChar(32)
+  title          String    @db.VarChar(100)
+  plan           Json
+  completed      Json      @default("[]")
+  addedToTasksAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, fingerprint])
+  @@index([userId, createdAt])
+  @@map("saved_study_plan")
+}

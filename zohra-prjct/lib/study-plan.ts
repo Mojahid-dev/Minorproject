@@ -322,3 +322,26 @@ export function detectStudyPlanIntent(text: string): StudyPlanIntent | null {
 
   return { goal, days, dailyMinutes };
 }
+
+// ---------------------------------------------------------------------------
+// Identity and numbering (shared by the chat card and the saved-plans pages)
+// ---------------------------------------------------------------------------
+
+/** A short, stable hash of a plan: the key for its local progress and for saving it once. */
+export function planFingerprint(plan: StudyPlan): string {
+  const text = JSON.stringify(plan);
+  let hash = 5381;
+  for (let i = 0; i < text.length; i++) hash = ((hash << 5) + hash + text.charCodeAt(i)) | 0;
+  return (hash >>> 0).toString(36);
+}
+
+/** The id of one task inside a plan: "<week>.<day>.<task>". */
+export function taskKey(week: number, day: number, task: number) {
+  return `${week}.${day}.${task}`;
+}
+
+/** Study-day numbers per week and day; rest days are 0 and do not use up a number. */
+export function dayNumbers(plan: StudyPlan): number[][] {
+  let count = 0;
+  return plan.weeks.map((week) => week.days.map((day) => (day.rest ? 0 : ++count)));
+}
