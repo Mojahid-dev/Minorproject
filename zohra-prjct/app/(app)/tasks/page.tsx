@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, CalendarDays, CalendarCheck, ListTodo, PartyPopper } from "lucide-react";
+import { ArrowLeft, CalendarDays, CalendarCheck, ListTodo, PartyPopper, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useTasks } from "@/hooks/use-tasks";
 import { useClock } from "@/hooks/use-clock";
@@ -18,6 +18,7 @@ import { bucketTasks, dayHeading, groupByDate, type TaskView } from "@/lib/task-
 import { Skeleton } from "@/components/ui/skeleton";
 import { InlineError, focusRing, panel, secondaryButton } from "@/components/dashboard/shared";
 import { WeekStrip } from "@/components/dashboard/week-strip";
+import { DeleteAllTasksDialog } from "@/components/tasks/delete-all-dialog";
 import { TaskComposer } from "@/components/tasks/task-composer";
 import { TaskItem, type TaskPatch } from "@/components/tasks/task-item";
 import { ProgressPanel } from "@/components/tasks/progress-panel";
@@ -57,6 +58,9 @@ function TasksContent() {
 
   const { tasks, setTasks, isLoading, error, refresh } = useTasks();
   const [doneLimit, setDoneLimit] = useState(DONE_PAGE);
+  const [confirmAll, setConfirmAll] = useState(false);
+  const [deletingAll, setDeletingAll] = useState(false);
+  const [deleteAllError, setDeleteAllError] = useState("");
 
   const view = parseView(searchParams.get("view"));
   const dateParam = searchParams.get("date");
@@ -210,6 +214,28 @@ function TasksContent() {
           .filter(Boolean)
           .join(" · ");
 
+  async function deleteAllTasks() {
+    setDeletingAll(true);
+    setDeleteAllError("");
+    try {
+      const response = await fetch("/api/tasks", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirm: true }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "Could not delete your tasks.");
+      setTasks([]);
+      setConfirmAll(false);
+      emitChanged(); // refreshes the sidebar
+      toast.success("All tasks deleted");
+    } catch (caught) {
+      setDeleteAllError(caught instanceof Error ? caught.message : "Could not delete your tasks.");
+    } finally {
+      setDeletingAll(false);
+    }
+  }
+
   async function moveOverdueToToday() {
     if (!today) return;
     const list = buckets.overdue;
@@ -255,9 +281,26 @@ function TasksContent() {
             {ready || error ? summary : <Skeleton className="h-4 w-48 rounded-md" aria-hidden="true" />}
           </div>
         </div>
-        <Link href="/calendar" className={cn(secondaryButton, "w-full sm:w-auto")}>
-          <CalendarDays size={17} aria-hidden="true" /> Open calendar
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          {ready && tasks.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setDeleteAllError("");
+                setConfirmAll(true);
+              }}
+              className={cn(
+                secondaryButton,
+                "flex-1 text-red-700 hover:bg-red-500/10 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 sm:flex-none",
+              )}
+            >
+              <Trash2 size={17} aria-hidden="true" /> Delete all
+            </button>
+          )}
+          <Link href="/calendar" className={cn(secondaryButton, "flex-1 sm:flex-none")}>
+            <CalendarDays size={17} aria-hidden="true" /> Open calendar
+          </Link>
+        </div>
       </header>
 
       <div className="grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)]">
@@ -374,6 +417,16 @@ function TasksContent() {
           <WeekStrip tasks={tasks} upcoming={buckets.upcoming} today={today} loading={!ready} />
         </div>
       </div>
+
+      {confirmAll && (
+        <DeleteAllTasksDialog
+          count={tasks.length}
+          busy={deletingAll}
+          error={deleteAllError}
+          onCancel={() => setConfirmAll(false)}
+          onConfirm={() => void deleteAllTasks()}
+        />
+      )}
     </div>
   );
 }

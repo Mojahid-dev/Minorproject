@@ -63,3 +63,31 @@ export async function POST(request: Request) {
   });
   return NextResponse.json({ task: serializeTask(task) }, { status: 201 });
 }
+
+/**
+ * Deletes every task the signed-in student has. Study sessions that were tied to a task keep their
+ * time (the link is simply cleared), and saved study plans are marked as "not added to Tasks"
+ * again so their days can be added once more.
+ */
+export async function DELETE(request: Request) {
+  const userId = await currentUserId();
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const body = await request.json().catch(() => null);
+  if (!body || body.confirm !== true)
+    return NextResponse.json({ error: "Please confirm that you want to delete all tasks." }, { status: 400 });
+
+  try {
+    const [removed] = await prisma.$transaction([
+      prisma.task.deleteMany({ where: { userId } }),
+      prisma.savedStudyPlan.updateMany({ where: { userId }, data: { addedToTasksAt: null } }),
+    ]);
+    return NextResponse.json({ success: true, deleted: removed.count });
+  } catch (error) {
+    console.error("Unable to delete all tasks:", error);
+    return NextResponse.json(
+      { error: "Unable to delete your tasks. Nothing was lost, please retry." },
+      { status: 500 },
+    );
+  }
+}
